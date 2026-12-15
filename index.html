@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--ink:#2b1746;--sun:#ffce2b;--coral:#ff4d3d;--leaf:#12a866;--paper:#fffdf5}
 *{box-sizing:border-box;min-width:0}
@@ -55,7 +55,7 @@ h1{font-size:clamp(46px,9vw,84px);line-height:1;margin:0;font-weight:700}
   <div class="row"><input id="name" maxlength="14" placeholder="小明星的名字（可不填）" aria-label="小明星的名字" autocomplete="off"></div>
   <p id="err" hidden></p>
   <div class="row"><button class="main" id="go">打开摄像头，开始</button><button id="touch">先用鼠标或手指试玩</button></div>
-  <small>画面和声音只在这台设备上处理，不录像、不上传。第一次打开需要联网下载识别模型，约 12 MB。</small>
+  <small>画面和声音只在这台设备上处理，不录像、不上传。<b id="prep">识别功能准备中</b></small>
 </section>
 
 <div id="bar" hidden><button id="skip">跳过这关</button><button id="quit">退出</button></div>
@@ -153,18 +153,43 @@ function onPose(r){
 }
 async function watch(){if(!cam||!pose)return;if(!busy&&vid.readyState>1){busy=true;try{await pose.send({image:vid})}catch(e){console.warn(e)}busy=false}setTimeout(watch,30)}
 const hands=()=>cam?body.hands.filter(Boolean):(ptr.on?[ptr]:[]);
-const V='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
-const script=src=>new Promise((y,n)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=y;s.onerror=()=>n(Error('model'));document.head.append(s)});
+// 识别模型放在本站 model/ 里，打开页面就在后台读取，读过一次存进浏览器，以后不再下载
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/',own=location.protocol!=='file:',HERE=own?new URL('model/',location.href).href:CDN;
+const WASM='pose_solution_simd_wasm_bin.wasm',BIG={'pose_landmark_lite.tflite':2819824,'pose_solution_packed_assets.data':2962288,[WASM]:own?1830185:6104372};
+const got={},ready={},ALL=Object.values(BIG).reduce((a,b)=>a+b);let part=0,loading=null;
+const step=(tag,e)=>Object.assign(Error(tag),{tag,why:String(e&&(e.message||e.name)||e).slice(0,120)});
+const wait=s=>new Promise(y=>setTimeout(y,s*1000));
+async function grab(name){
+  const gz=own&&name===WASM,url=HERE+name+(gz?'.gz':''),size=BIG[name];let box=null,raw=null,err;
+  try{box=await caches.open('pose-model-1');const c=await box.match(url);if(c){const b=await c.blob();if(b.size===size)raw=b}}catch(e){}
+  for(let n=0;n<4&&!raw;n++){try{if(n)await wait(n*1.5);got[name]=0;const res=await fetch(url,{cache:n?'reload':'default'});if(!res.ok)throw Error('HTTP '+res.status+' '+name);
+      let b;if(res.body&&res.body.getReader){const rd=res.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got[name]+=value.length;progress()}b=new Blob(parts)}else b=await res.blob();
+      if(b.size!==size)throw Error('size '+b.size+' '+name);raw=b;if(box)box.put(url,new Response(b)).catch(()=>{})}catch(e){err=e}}
+  if(!raw)throw err;got[name]=size;progress();
+  if(gz)raw=await new Response(raw.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  ready[name]=URL.createObjectURL(new Blob([raw],{type:name===WASM?'application/wasm':'application/octet-stream'}));
+}
+function progress(){part=Math.min(1,Object.values(got).reduce((a,b)=>a+b,0)/ALL);const t=part<1?'识别功能准备中 '+Math.floor(part*100)+'%':'识别功能已就绪';$('prep').textContent=t;if($('go').disabled&&part<1)$('go').textContent='准备中 '+Math.floor(part*100)+'%'}
+const modern=typeof DecompressionStream!=='undefined'||!own;   // 很旧的系统走备用地址
+const preload=()=>loading||(loading=(modern?Promise.all(Object.keys(BIG).map(grab)):Promise.resolve()).catch(e=>{loading=null;$('prep').textContent='识别功能还没准备好，点开始会再试一次';throw e}));
+const script=src=>new Promise((y,n)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=y;s.onerror=()=>n(Error('script'));document.head.append(s)});
+const SMALL=['pose.js','pose_web.binarypb','pose_solution_packed_assets_loader.js','pose_solution_simd_wasm_bin.js'];
+const locate=f=>ready[f]||(SMALL.includes(f)?HERE:CDN)+f;
 async function openCamera(){
-  const video={facingMode:'user',width:{ideal:960},height:{ideal:720}},audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+  if(!navigator.mediaDevices)throw step('https','no mediaDevices');
+  const video={facingMode:'user',width:{ideal:640},height:{ideal:480}},audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
   let st;   // iPhone 上分两次申请会互相打断，所以一次申请；没有麦克风时只开摄像头
-  try{st=await navigator.mediaDevices.getUserMedia({video,audio})}catch(e){console.warn(e);st=await navigator.mediaDevices.getUserMedia({video})}
-  vid.srcObject=new MediaStream(st.getVideoTracks());ear.st=st;await vid.play();
-  if(st.getAudioTracks().length){ear.an=ac.createAnalyser();ear.an.fftSize=1024;ear.an.smoothingTimeConstant=.35;ear.buf=new Float32Array(ear.an.frequencyBinCount);ear.src=ac.createMediaStreamSource(new MediaStream(st.getAudioTracks()));ear.src.connect(ear.an);ear.cal=0}else ear.an=null;
-  if(ac.state!=='running')ac.resume();
-  if(!pose){if(!window.Pose)await script(V+'pose.js');
-    pose=new Pose({locateFile:f=>V+f});pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5,selfieMode:false});pose.onResults(onPose);
-    await pose.initialize()}
+  try{st=await navigator.mediaDevices.getUserMedia({video,audio})}catch(e){try{st=await navigator.mediaDevices.getUserMedia({video})}catch(e){throw step(e.name==='NotAllowedError'?'denied':e.name==='NotFoundError'?'nocam':'camera',e)}}
+  ear.st=st;vid.srcObject=st;vid.muted=true;try{await vid.play()}catch(e){console.warn('play',e)}
+  ear.an=null;try{if(st.getAudioTracks().length){if(ac.state!=='running')ac.resume();const an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.35;ear.buf=new Float32Array(an.frequencyBinCount);ear.src=ac.createMediaStreamSource(st);ear.src.connect(an);ear.cal=0;ear.an=an}}catch(e){console.warn('mic',e)}   // 麦克风出错不影响体感，还有 ssss 按钮
+  for(let i=0;i<60&&vid.readyState<2;i++){await wait(.1);if(i%20===19)vid.play().catch(()=>{})}
+  if(vid.readyState<2)throw step('camera','video readyState '+vid.readyState);
+  if(!pose){
+    try{await preload();if(!window.Pose)await script(locate('pose.js'))}catch(e){throw step('model',e)}
+    $('go').textContent='正在唤醒识别…';let p;
+    try{p=new Pose({locateFile:locate});p.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});p.onResults(onPose);
+      await Promise.race([p.send({image:vid}),wait(60).then(()=>{throw Error('timeout 60s')})])}catch(e){throw step('wake',e)}
+    pose=p}
   cam=true;watch();
 }
 function closeCamera(){cam=false;for(const s of[vid.srcObject,ear.st])s&&s.getTracks().forEach(t=>t.stop());vid.srcObject=null;ear.st=ear.an=ear.src=null}
@@ -332,11 +357,12 @@ function finish(){const sec=now-t0,n=$('name').value.trim();stop();$('end').hidd
   $('d1').textContent=ear.total.toFixed(0)+' 秒';$('d2').textContent=first+' / 5';$('d3').textContent=Math.floor(sec/60)+' 分 '+Math.round(sec%60)+' 秒';closeCamera()}
 async function go(useCam){
   audioOn();say(' ');$('err').hidden=true;
-  if(useCam){const b=$('go');b.disabled=true;b.textContent='正在打开…';
-    const slow=setTimeout(()=>b.textContent='正在下载识别模型…',2500);
-    try{if(!navigator.mediaDevices)throw Error('https');await openCamera()}
-    catch(e){console.warn(e);closeCamera();$('home').hidden=false;$('end').hidden=true;$('err').hidden=false;$('err').textContent=e.name==='NotAllowedError'?'没有拿到摄像头权限。请点地址栏左边的图标，允许摄像头和麦克风，再试一次。':e.name==='NotFoundError'?'没有找到摄像头。可以先用鼠标或手指试玩。':e.message==='https'?'手机上需要通过 https 网址打开才能用摄像头。可以先用手指试玩。':'识别模型没有加载成功，请检查网络后再试，或先用鼠标试玩。';return}
-    finally{clearTimeout(slow);b.disabled=false;b.textContent='打开摄像头，开始'}}
+  if(useCam){const b=$('go');if(b.disabled)return;b.disabled=true;b.textContent='正在打开…';$('home').hidden=false;$('end').hidden=true;
+    try{await openCamera()}
+    catch(e){console.warn(e.tag,e.why||e);closeCamera();$('err').hidden=false;
+      $('err').textContent=({denied:'没有拿到摄像头权限。请在浏览器的网站设置里允许摄像头和麦克风，再试一次。',nocam:'没有找到摄像头。可以先用鼠标或手指试玩。',https:'这里打不开摄像头。请用 Safari 或 Chrome 打开网址，不要在微信里打开。',camera:'摄像头没有画面，可能正被别的应用占用。关掉其他用摄像头的应用后再试。',model:'识别文件没有读取完整，请再点一次，会接着补齐。',wake:'识别功能在这台设备上没有启动起来。请刷新页面再试一次。'})[e.tag]||'打开时出了点问题，请再试一次。';
+      const i=document.createElement('small');i.textContent=' 错误信息：'+(e.tag||'?')+' / '+(e.why||e.message);$('err').append(document.createElement('br'),i);return}
+    finally{b.disabled=false;b.textContent='打开摄像头，开始'}}
   lastCam=useCam;begin();
 }
 let lastCam=false;const keys={};
@@ -358,6 +384,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;listen(dt)
   else if(!$('home').hidden)poster();
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+preload().catch(e=>console.warn('preload',e));
 window.__t={ear,body,bands,isS,get idx(){return idx},get lm(){return lm},onPose,get L(){return L}};
 }
 </script>
