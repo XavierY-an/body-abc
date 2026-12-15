@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>字母 S 体感课</title>
+<meta name="theme-color" content="#ffce2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1746;--sun:#ffce2b;--coral:#ff4d3d;--leaf:#12a866;--paper:#fffdf5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--sun);color:var(--ink);font:500 17px/1.5 Fredoka,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}
+#v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1}
+button{font-family:inherit;font-weight:600;font-size:18px;line-height:1.2;border:0;border-radius:999px;min-height:52px;padding:12px 26px;cursor:pointer;color:var(--ink);background:var(--paper)}
+button.main{background:var(--coral);color:#fff;font-size:21px;box-shadow:0 6px 0 #b92b1e}
+button.main:active{transform:translateY(4px);box-shadow:0 2px 0 #b92b1e}
+button:focus-visible,input:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:max(24px,env(safe-area-inset-top)) clamp(20px,6vw,72px) max(28px,env(safe-area-inset-bottom));max-width:660px}
+@media(min-width:800px) and (orientation:landscape){#home{width:50vw;justify-content:center}}
+h1{font-size:clamp(46px,9vw,84px);line-height:1;margin:0;font-weight:700}
+#home p{margin:0;max-width:30em}
+#home .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#home input{font-family:inherit;font-weight:600;font-size:18px;border:3px solid var(--ink);border-radius:16px;padding:10px 16px;min-height:52px;width:15em;max-width:100%;background:var(--paper);color:var(--ink)}
+#home small,#end small{font-size:14px}
+#err{background:var(--paper);border-radius:16px;padding:12px 16px}
+#bar{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;gap:10px}
+#bar button{min-height:46px;padding:8px 18px;font-size:16px}
+#cap{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px;text-align:center}
+#cap b,#cap span{background:var(--paper);border-radius:18px;padding:6px 20px}
+#cap b{font-size:clamp(24px,4.2vw,42px);line-height:1.2;font-weight:700}
+#cap b i{font-style:normal;color:var(--coral)}
+#cap span{font-size:16px}
+#sss{position:fixed;right:18px;bottom:max(120px,18vh);width:104px;height:104px;padding:0;background:var(--leaf);color:#fff;font-size:28px;touch-action:none}
+#end{position:fixed;inset:0;background:var(--sun);display:grid;grid-template-columns:minmax(0,auto) minmax(0,420px);gap:clamp(20px,5vw,64px);align-content:center;justify-content:center;align-items:center;padding:24px;overflow:auto}
+#end img{height:min(78vh,720px);max-width:100%;object-fit:contain;display:block;transform:rotate(-2deg)}
+#end h2{font-size:clamp(32px,5vw,50px);line-height:1.08;margin:0 0 16px}
+#end dl{margin:0 0 20px}#end dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:3px solid var(--ink)}
+#end dd{margin:0;font-weight:700;font-size:22px;white-space:nowrap}
+#end .row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+#end a{display:inline-flex;align-items:center;min-height:52px;padding:12px 26px;border-radius:999px;background:var(--paper);color:var(--ink);font-weight:600;font-size:18px;text-decoration:none}
+@media(max-width:720px){#end{grid-template-columns:minmax(0,1fr);align-content:start}#end img{height:auto;max-height:48vh;margin:auto}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted autoplay></video>
+
+<section id="home">
+  <h1>Sssnake!</h1>
+  <p>用身体和声音学字母 S。站到镜头前约 1.5 米，让它看到头和双手。</p>
+  <div class="row"><input id="name" maxlength="14" placeholder="小明星的名字（可不填）" aria-label="小明星的名字" autocomplete="off"></div>
+  <p id="err" hidden></p>
+  <div class="row"><button class="main" id="go">打开摄像头，开始</button><button id="touch">先用鼠标或手指试玩</button></div>
+  <small>画面和声音只在这台设备上处理，不录像、不上传。第一次打开需要联网下载识别模型，约 12 MB。</small>
+</section>
+
+<div id="bar" hidden><button id="skip">跳过这关</button><button id="quit">退出</button></div>
+<div id="cap" hidden><b id="en"></b><span id="zh"></span></div>
+<button id="sss" hidden aria-label="按住代替发 s 音">ssss</button>
+
+<section id="end" hidden>
+  <img id="photo" alt="孩子戴着墨镜的明星照">
+  <div>
+    <h2 id="endh"></h2>
+    <dl>
+      <div><dt>发出 /s/ 的总时长</dt><dd id="d1"></dd></div>
+      <div><dt>第一次就听对 S 词</dt><dd id="d2"></dd></div>
+      <div><dt>全程用时</dt><dd id="d3"></dd></div>
+    </dl>
+    <div class="row"><button class="main" id="again">再玩一次</button><a id="save" download="letter-S.jpg">保存照片</a></div>
+    <small>给家长：一周后不放音乐，随手指一个 S 问他“这个怎么念”。能说出 sss，才算真的学会了。</small>
+  </div>
+</section>
+
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id), cv=$('c'), g=cv.getContext('2d'), vid=$('v');
+const INK='#2b1746',SUN='#ffce2b',CORAL='#ff4d3d',LEAF='#12a866',PAPER='#fffdf5',SKY='#4cc3ee';
+const T=Math.PI*2, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot;
+let W=0,H=0,U=0,now=0;
+function size(){const d=Math.min(devicePixelRatio||1,1.75);W=innerWidth;H=innerHeight;U=Math.min(W,H)/100;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);g.lineJoin=g.lineCap='round'}
+addEventListener('resize',size);size();
+addEventListener('touchmove',e=>{if(playing)e.preventDefault()},{passive:false});
+
+/* ---------- 声音：所有音效现场合成 ---------- */
+let ac,noise,mute=0;                       // mute：自己出声时暂停听麦克风
+const hush=s=>{mute=Math.max(mute,now+s)};
+function audioOn(){
+  if(ac){ac.resume();return}
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function sssSound(len=1,at=0){            // 高通噪声，就是 /s/ 的气流声
+  if(!ac)return;const t=ac.currentTime+at,n=ac.createBufferSource(),h=ac.createBiquadFilter(),p=ac.createBiquadFilter(),v=ac.createGain();
+  n.buffer=noise;n.loop=true;h.type='highpass';h.frequency.value=4600;h.Q.value=.8;p.type='peaking';p.frequency.value=6800;p.gain.value=9;
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.16,t+.08);v.gain.setValueAtTime(.16,t+len-.12);v.gain.linearRampToValueAtTime(0,t+len);
+  n.connect(h).connect(p).connect(v).connect(ac.destination);n.start(t);n.stop(t+len);hush(at+len+.25);
+}
+function tone(f,len=.18,at=0,type='triangle',vol=.16,to=f){
+  if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
+  v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len);
+}
+const pop=()=>{tone(260,.12,0,'sine',.3,720)}, yay=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.28,i*.09)), oops=()=>tone(300,.3,0,'sine',.16,190);
+let voice;
+function pickVoice(){if(!window.speechSynthesis)return;const a=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+  voice=a.find(v=>/natural|neural/i.test(v.name)&&/en-(US|CA)/i.test(v.lang))||a.find(v=>/Google US|Samantha|Ava|Aria|Jenny/i.test(v.name))||a.find(v=>/en-(US|CA)/i.test(v.lang))||a[0]}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(text,cut=true){
+  if(!window.speechSynthesis)return;if(cut)speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=.85;u.pitch=1.15;
+  const until=now+.7+text.length*.085;mute=Math.max(mute,until);u.onend=()=>{if(mute===until)mute=now+.25};speechSynthesis.speak(u);
+}
+
+/* ---------- 听 /s/：只看频率，不做语音识别 ---------- */
+const ear={on:false,level:0,held:0,floor:-95,cal:0,btn:false,an:null,buf:null,total:0,run:0};
+// 输入：一帧频谱（dB）。/s/ 的能量集中在 4.5 kHz 以上，元音和说话声在 1.8 kHz 以下，sh 在两者之间
+function bands(db,rate){const hz=rate/2/db.length,s=[0,0,0];
+  for(let i=1;i<db.length;i++){const f=i*hz,p=10**(db[i]/10);if(f>150&&f<1800)s[0]+=p;else if(f>=1800&&f<3400)s[1]+=p;else if(f>=4500&&f<11000)s[2]+=p}
+  return s.map(p=>10*Math.log10(p+1e-14))}
+const isS=([lo,mid,hi],floor)=>hi>floor+10&&hi>lo+1&&hi>mid+1.5;
+function listen(dt){
+  let hit=false;
+  if(ear.an){ear.an.getFloatFrequencyData(ear.buf);const b=bands(ear.buf,ac.sampleRate);ear.b=b;
+    if(now>mute&&isFinite(b[2])){
+      if(ear.cal<.7){ear.cal+=dt;ear.floor=ear.cal<=dt*1.5?b[2]:Math.max(ear.floor,Math.min(b[2],-58))}
+      else{hit=isS(b,ear.floor);ear.run=hit?ear.run+dt:0;
+        if(!hit||ear.run>9)ear.floor+=(b[2]-ear.floor)*clamp(dt*(b[2]<ear.floor?2:.25))}
+    }}
+  ear.held=clamp(ear.held+(hit?dt:-dt*.7),0,.3);
+  const was=ear.on;ear.on=ear.btn||(was?ear.held>.04:ear.held>.1);
+  ear.level=lerp(ear.level,ear.on?1:0,clamp(dt*10));if(ear.on&&playing)ear.total+=dt;
+}
+
+/* ---------- 看身体 ---------- */
+const body={ok:false,seen:0,hands:[],nose:null,mid:null,sw:0,eyeL:null,eyeR:null,ears:0};
+let cam=false,pose=null,busy=false,lm=null;
+const ptr={x:0,y:0,down:false,on:false};
+function place(p){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,s=Math.max(W/vw,H/vh);return{x:W/2-(p.x-.5)*vw*s,y:H/2+(p.y-.5)*vh*s}}
+const ease=(o,n,k)=>o?{x:lerp(o.x,n.x,k),y:lerp(o.y,n.y,k)}:n;
+function onPose(r){
+  const L=r&&r.poseLandmarks;lm=L;if(!L||L[11].visibility<.5||L[12].visibility<.5)return;
+  const k=.6;body.seen=now;body.ok=true;
+  body.nose=ease(body.nose,place(L[0]),k);body.mid=ease(body.mid,place({x:(L[11].x+L[12].x)/2,y:(L[11].y+L[12].y)/2}),k);
+  const a=place(L[11]),b=place(L[12]);body.sw=hyp(a.x-b.x,a.y-b.y);
+  body.eyeL=ease(body.eyeL,place(L[5]),k);body.eyeR=ease(body.eyeR,place(L[2]),k);if(body.eyeL.x>body.eyeR.x)[body.eyeL,body.eyeR]=[body.eyeR,body.eyeL];
+  const e=place(L[7]),f=place(L[8]);body.ears=hyp(e.x-f.x,e.y-f.y);
+  body.hands=[[15,19],[16,20]].map(([w,i],n)=>{if(L[w].visibility<.45)return null;const q=L[i].visibility>.4?L[i]:L[w];return ease(body.hands[n],place(q),.65)});
+}
+async function watch(){if(!cam||!pose)return;if(!busy&&vid.readyState>1){busy=true;try{await pose.send({image:vid})}catch(e){console.warn(e)}busy=false}setTimeout(watch,30)}
+const hands=()=>cam?body.hands.filter(Boolean):(ptr.on?[ptr]:[]);
+const V='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const script=src=>new Promise((y,n)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=y;s.onerror=()=>n(Error('model'));document.head.append(s)});
+async function openCamera(){
+  const video={facingMode:'user',width:{ideal:960},height:{ideal:720}},audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+  let st;   // iPhone 上分两次申请会互相打断，所以一次申请；没有麦克风时只开摄像头
+  try{st=await navigator.mediaDevices.getUserMedia({video,audio})}catch(e){console.warn(e);st=await navigator.mediaDevices.getUserMedia({video})}
+  vid.srcObject=new MediaStream(st.getVideoTracks());ear.st=st;await vid.play();
+  if(st.getAudioTracks().length){ear.an=ac.createAnalyser();ear.an.fftSize=1024;ear.an.smoothingTimeConstant=.35;ear.buf=new Float32Array(ear.an.frequencyBinCount);ear.src=ac.createMediaStreamSource(new MediaStream(st.getAudioTracks()));ear.src.connect(ear.an);ear.cal=0}else ear.an=null;
+  if(ac.state!=='running')ac.resume();
+  if(!pose){if(!window.Pose)await script(V+'pose.js');
+    pose=new Pose({locateFile:f=>V+f});pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5,selfieMode:false});pose.onResults(onPose);
+    await pose.initialize()}
+  cam=true;watch();
+}
+function closeCamera(){cam=false;for(const s of[vid.srcObject,ear.st])s&&s.getTracks().forEach(t=>t.stop());vid.srcObject=null;ear.st=ear.an=ear.src=null}
+
+/* ---------- 画画：贴纸风，白边保证在任何背景前都看得清 ---------- */
+const ci=(x,y,r,q=r)=>`M${x-r} ${y}a${r} ${q} 0 1 0 ${2*r} 0a${r} ${q} 0 1 0 ${-2*r} 0Z`;
+const burst=(n,a,b)=>{let s='';for(let i=0;i<n*2;i++){const r=i%2?b:a,t=i*Math.PI/n-Math.PI/2;s+=(i?'L':'M')+(Math.cos(t)*r).toFixed(1)+' '+(Math.sin(t)*r).toFixed(1)}return s+'Z'};
+const ART={
+ star:[[burst(5,44,21),'#ffc21a',1],['M-9 -14Q-3 -30 0 -34L4 -22Z','#ffe58a']],
+ sun:[[burst(11,48,32),'#ff9d1c',1],[ci(0,0,28),SUN],[ci(-9,-4,3.4),INK],[ci(9,-4,3.4),INK],['M-10 7Q0 19 10 7Q0 11 -10 7Z',CORAL]],
+ sock:[['M-16 -44H14V0C14 12 42 12 42 30C42 44 26 44 8 44C-14 44 -18 28 -16 8Z',SKY,1],['M-16 -44H14V-30H-16Z',CORAL],['M-16 -20H14V-11H-16Z',PAPER],['M30 15Q42 20 42 30Q42 44 26 44Q22 28 30 15Z',CORAL]],
+ spoon:[['M-6 0L-5 40Q0 48 5 40L6 0Z','#9fb3c8',1],[ci(0,-22,19,24),'#b9cbdc',1],[ci(2,-20,12,16),'#e6eff7']],
+ sandwich:[['M-46 22Q-48 34 -38 34H38Q48 34 46 22L6 -32Q0 -38 -6 -32Z','#e2a458',1],['M-34 18L0 -24L34 18Z','#ffe7b3'],['M-46 22Q-36 14 -28 22Q-18 30 -10 22Q0 14 10 22Q18 30 28 22Q36 14 46 22V27H-46Z','#4fbf4b'],['M-44 27H44V31H-44Z',CORAL]],
+ moon:[['M18 -40A43 43 0 1 0 18 40A46 46 0 0 1 18 -40Z','#d9d3ff',1],[ci(-24,-6,6),'#b5abf0'],[ci(-14,20,4.5),'#b5abf0']],
+ hat:[['M-26 16Q-28 -36 0 -36Q28 -36 26 16Z','#7a4bd6',1],['M-48 14Q0 34 48 14Q46 32 0 34Q-46 32 -48 14Z','#5c33ad',1],['M-27 2Q0 12 27 2V14Q0 24 -27 14Z',SUN]],
+ ball:[[ci(0,0,40),CORAL,1],['M-40 0A40 40 0 0 1 -12 -38Q0 0 -12 38A40 40 0 0 1 -40 0Z',PAPER],['M40 0A40 40 0 0 1 24 32Q14 0 24 -32A40 40 0 0 1 40 0Z',SKY]],
+ key:[[ci(-20,0,22),'#f0a818',1],['M-2 -7H44V7H38V20H28V7H22V16H13V7H-2Z','#f0a818',1],[ci(-22,0,9),INK]],
+ apple:[['M0 -20C-20 -34 -42 -18 -38 10C-34 36 -14 46 0 38C14 46 34 36 38 10C42 -18 20 -34 0 -20Z','#e8322f',1],['M-3 -20Q-2 -36 6 -42L10 -38Q4 -32 3 -20Z','#6b3d1e'],['M8 -30Q24 -44 34 -32Q22 -20 8 -30Z',LEAF],[ci(-20,-2,6,10),'#ff8a7a']],
+ berry:[['M0 44C-32 22 -40 -12 -20 -22Q0 -32 20 -22C40 -12 32 22 0 44Z','#ee2b45',1],['M0 -20L-26 -24L-12 -32L-12 -44L0 -34L12 -44L12 -32L26 -24Z',LEAF,1],[ci(-14,-4,2.6)+ci(6,-8,2.6)+ci(18,2,2.6)+ci(-4,10,2.6)+ci(10,20,2.6)+ci(-14,16,2.6),'#ffd9a0']],
+ board:[['M-56 -8Q-50 8 -34 8H34Q50 8 56 -8L50 -12Q44 0 32 0H-32Q-44 0 -50 -12Z',CORAL,1],[ci(-28,15,9),INK,1],[ci(28,15,9),INK,1],[ci(-28,15,3.5),SUN],[ci(28,15,3.5),SUN]],
+ specs:[['M-50 -15Q-28 -22 -5 -13Q0 -10 5 -13Q28 -22 50 -15Q52 20 26 20Q6 20 4 -2Q0 -6 -4 -2Q-6 20 -26 20Q-52 20 -50 -15Z',CORAL,1],['M-44 -10Q-26 -16 -10 -8Q-10 14 -26 14Q-44 14 -44 -10Z','#38215c'],['M44 -10Q26 -16 10 -8Q10 14 26 14Q44 14 44 -10Z','#38215c'],['M-38 -8L-28 -10L-36 8Q-39 2 -38 -8Z','#9a86d8'],['M16 -10L26 -11L18 8Q14 2 16 -10Z','#9a86d8']],
+};
+for(const k in ART)ART[k]=ART[k].map(([d,f,base])=>({p:new Path2D(d),f,base}));
+function art(k,x,y,r,rot=0,a=1){            // r：半径（像素）
+  g.save();g.globalAlpha=a;g.translate(x,y);g.rotate(rot);const s=r/50;g.scale(s,s);const A=ART[k];
+  g.save();g.translate(3,7);g.fillStyle=g.strokeStyle='rgba(43,23,70,.28)';g.lineWidth=12;for(const o of A)if(o.base){g.stroke(o.p);g.fill(o.p)}g.restore();
+  g.fillStyle=g.strokeStyle='#fff';g.lineWidth=12;for(const o of A)if(o.base){g.stroke(o.p);g.fill(o.p)}
+  for(const o of A){g.fillStyle=o.f;g.fill(o.p)}g.restore();
+}
+// S 的笔顺中心线：从右上起笔。字母、描红路径和蛇都用它
+const SP=(()=>{const c=[[.34,-.34],[.22,-.53],[-.34,-.54],[-.34,-.24],[-.34,.04],[.36,-.06],[.36,.24],[.36,.54],[-.24,.54],[-.38,.33]],raw=[];
+  for(let s=0;s<3;s++){const[a,b,d,e]=c.slice(s*3,s*3+4);for(let i=s?1:0;i<=60;i++){const t=i/60,m=1-t;raw.push([0,1].map(k=>m*m*m*a[k]+3*m*m*t*b[k]+3*m*t*t*d[k]+t*t*t*e[k]))}}
+  const L=[0];for(let i=1;i<raw.length;i++)L.push(L[i-1]+hyp(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]));
+  const out=[];let j=0;for(let i=0;i<=240;i++){const t=i/240*L.at(-1);while(j<raw.length-2&&L[j+1]<t)j++;const k=(t-L[j])/(L[j+1]-L[j]);out.push({x:lerp(raw[j][0],raw[j+1][0],k),y:lerp(raw[j][1],raw[j+1][1],k)})}return out})();
+const sp=u=>SP[Math.round(clamp(u)*240)];
+function sLine(x,y,h,a=0,b=1){g.beginPath();const i0=Math.round(clamp(a)*240),i1=Math.round(clamp(b)*240);for(let i=i0;i<=i1;i++){const p=SP[i];g.lineTo(x+p.x*h,y+p.y*h)}}
+function letter(x,y,h,col=CORAL,rot=0){
+  g.save();g.translate(x,y);g.rotate(rot);const w=h*.2;
+  sLine(h*.03,h*.06,h);g.strokeStyle='rgba(43,23,70,.28)';g.lineWidth=w*1.5;g.stroke();
+  sLine(0,0,h);g.strokeStyle='#fff';g.lineWidth=w*1.5;g.stroke();g.strokeStyle=col;g.lineWidth=w;g.stroke();
+  sLine(-h*.02,-h*.035,h,.08,.4);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=w*.17;g.stroke();g.restore();
+}
+function snake(x,y,h,u,awake,tail=0){       // 身体沿 S 从 tail 到 u
+  const w=h*.15,wig=awake*Math.sin(now*14)*h*.006;
+  g.save();g.translate(wig,0);
+  for(const[c,k,dx,dy]of[['rgba(43,23,70,.28)',1.45,h*.015,h*.03],['#fff',1.4,0,0],[LEAF,1,0,0]]){sLine(x+dx,y+dy,h,tail,u);g.strokeStyle=c;g.lineWidth=w*k;g.stroke()}
+  g.strokeStyle='#8be04e';g.lineWidth=w*.42;g.setLineDash([.1,w*.95]);sLine(x,y,h,tail+.02,u-.06);if(u-tail>.1)g.stroke();g.setLineDash([]);
+  const p=sp(u),q=sp(u-.03),z=sp(u+.03),an=u>.97?Math.atan2(p.y-q.y,p.x-q.x):Math.atan2(z.y-q.y,z.x-q.x);
+  head(x+p.x*h,y+p.y*h,w*1.05,an,awake);g.restore();
+}
+function head(x,y,r,an,awake){
+  g.save();g.translate(x,y);g.rotate(an);
+  if(awake>.4){g.strokeStyle=CORAL;g.lineWidth=r*.13;const l=r*(1.5+.35*Math.sin(now*22));g.beginPath();g.moveTo(r*.9,0);g.lineTo(r+l*.5,0);g.lineTo(r+l*.75,-r*.22);g.moveTo(r+l*.5,0);g.lineTo(r+l*.75,r*.22);g.stroke()}
+  g.beginPath();g.ellipse(r*.25,0,r*1.12,r*.88,0,0,T);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=r*.4;g.stroke();g.fillStyle=LEAF;g.fill();
+  for(const s of[-1,1]){g.beginPath();g.arc(r*.35,s*r*.52,r*.36,0,T);g.fillStyle='#fff';g.fill();
+    if(awake>.4){g.beginPath();g.arc(r*.47,s*r*.5,r*.19,0,T);g.fillStyle=INK;g.fill()}
+    else{g.beginPath();g.arc(r*.35,s*r*.52,r*.37,0,T);g.fillStyle='#0c8650';g.fill();g.strokeStyle=INK;g.lineWidth=r*.1;g.beginPath();g.moveTo(r*.6,s*r*.28);g.lineTo(r*.6,s*r*.76);g.stroke()}}
+  g.restore();
+}
+function words(t,x,y,px,col=INK,al='center'){g.font=`700 ${px}px Fredoka,"PingFang SC","Microsoft YaHei",sans-serif`;g.textAlign=al;g.textBaseline='middle';g.lineWidth=px*.3;g.strokeStyle='#fff';g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y)}
+function scene(a,b,c){                       // 没有摄像头时的插画背景
+  g.fillStyle=a;g.fillRect(0,0,W,H);g.fillStyle=b;g.beginPath();g.moveTo(0,H*.62);g.bezierCurveTo(W*.25,H*.46,W*.45,H*.72,W*.7,H*.58);g.quadraticCurveTo(W*.88,H*.48,W,H*.58);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  g.fillStyle=c;g.beginPath();g.moveTo(0,H*.82);g.bezierCurveTo(W*.3,H*.7,W*.6,H*.92,W,H*.76);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+}
+function backdrop(...cols){
+  if(!cam){scene(...cols);return}
+  const vw=vid.videoWidth||640,vh=vid.videoHeight||480,s=Math.max(W/vw,H/vh);g.save();g.translate(W,0);g.scale(-1,1);g.drawImage(vid,(W-vw*s)/2,(H-vh*s)/2,vw*s,vh*s);g.restore();
+}
+const bits=[];
+function confetti(x,y,n=22){for(let i=0;i<n;i++){const a=Math.random()*T,v=(20+Math.random()*60)*U;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-25*U,r:(1+Math.random()*1.6)*U,c:[CORAL,SUN,LEAF,SKY,'#fff'][i%5],t:0,w:Math.random()*9})}}
+function drawBits(dt){for(let i=bits.length;i--;){const b=bits[i];b.t+=dt;if(b.t>1.3){bits.splice(i,1);continue}b.vy+=120*U*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;g.save();g.globalAlpha=1-b.t/1.3;g.translate(b.x,b.y);g.rotate(b.t*b.w);g.fillStyle=b.c;g.fillRect(-b.r,-b.r*.6,b.r*2,b.r*1.2);g.restore()}}
+function cursors(){for(const h of hands()){g.beginPath();g.arc(h.x,h.y,4.6*U,0,T);g.fillStyle='rgba(255,206,43,.55)';g.fill();g.lineWidth=1.1*U;g.strokeStyle='#fff';g.stroke();g.beginPath();g.arc(h.x,h.y,1.5*U,0,T);g.fillStyle=CORAL;g.fill()}}
+function earMeter(x,y){const r=5.2*U;g.beginPath();g.arc(x,y,r*(1+.35*ear.level),0,T);g.fillStyle=ear.on?LEAF:'rgba(43,23,70,.65)';g.fill();g.lineWidth=.9*U;g.strokeStyle='#fff';g.stroke();
+  g.beginPath();for(let i=-3;i<=3;i++){const l=r*(.12+.5*ear.level*Math.abs(Math.sin(now*17+i*1.9)));g.moveTo(x+i*r*.2,y-l);g.lineTo(x+i*r*.2,y+l)}g.strokeStyle='#fff';g.lineWidth=r*.11;g.stroke()}
+
+/* ---------- 流程 ---------- */
+let L=null,idx=-1,playing=false,timers=[],t0=0,first=0,done5=0,shot='';
+const after=(s,f)=>timers.push({at:now+s,f});
+function caption(en,zh){$('en').innerHTML=en;$('zh').textContent=zh}   // en 只来自下面写死的文字
+function next(){timers=[];idx++;L=LEVELS[idx]?.();if(!L)return finish();L.start()}
+const hot=w=>w.replace(/^s/i,m=>`<i>${m}</i>`);
+
+const catchS=()=>{let round=0,bub=[];
+  const spawn=()=>{const hi=round?.2:.3,f=round?-1:1;bub=[{big:1,x:.5-f*.3,y:hi},{big:0,x:.5+f*.3,y:hi}].map(b=>({...b,t:0,hit:0}))};
+  return{start(){spawn();caption('Pop the <i>S</i>!','举手，拍破装着大 S 和小 s 的泡泡');say('Pop the bubbles!')},
+  step(dt){for(const b of bub){b.t+=dt;b.px=b.x*W;b.py=b.y*H+Math.sin(now*1.6+b.big*2)*2.5*U;b.r=(b.big?15:12)*U*clamp(b.t*2.5);
+      if(b.hit)b.hit+=dt;else if(b.t>.7&&hands().some(h=>hyp(h.x-b.px,h.y-b.py)<b.r+4*U)){b.hit=.001;pop();confetti(b.px,b.py);sssSound(1.1,.1);caption(b.big?'Big <i>S</i> says sss':'Little <i>s</i> says sss','大写小写长得像，声音一样')}}
+    if(bub.length&&bub.every(b=>b.hit>1.5)){bub=[];if(round++)after(.2,next);else spawn()}},
+  draw(){backdrop('#ffce2b','#ffb01f','#ff8f3a');
+    for(const b of bub){const a=b.hit?clamp(1.4-b.hit):1;if(!b.hit){g.beginPath();g.arc(b.px,b.py,b.r,0,T);g.fillStyle='rgba(76,195,238,.42)';g.fill();g.lineWidth=1.1*U;g.strokeStyle='#fff';g.stroke();g.beginPath();g.arc(b.px,b.py,b.r*.8,3.5,4.4);g.lineWidth=1.6*U;g.stroke()}
+      g.globalAlpha=a;letter(b.px,b.py-(b.hit?b.hit*6*U:0),b.r*(b.big?1.25:.95)*(b.hit?1+b.hit*.3:1),CORAL,Math.sin(now*2+b.big)*.08);g.globalAlpha=1}cursors()}}};
+
+const feedSnake=()=>{let u=0,near=false,idle=0,won=0,food=[.16,.32,.48,.64,.8,.95];
+  const geo=()=>{const h=Math.min(H*.6,W*.8);return{x:W/2,y:H*.4,h}};
+  return{start(){$('sss').hidden=false;caption('Say <i>sssss</i>!','一边发 ssss，一边用手沿着 S 带蛇去吃草莓。声音停，蛇就睡着');say('The snake is sleeping. Make the snake sound, to wake him up!');after(3.4,()=>sssSound(1.4))},
+  step(dt){const{x,y,h}=geo();near=false;let best=u;
+    if(!won){for(const p of hands())for(let i=Math.round(u*240);i<=Math.min(240,Math.round(u*240)+52);i++){const q=SP[i];if(hyp(p.x-x-q.x*h,p.y-y-q.y*h)<h*.15){near=true;best=Math.max(best,i/240)}}
+      if(ear.on&&near){u=Math.min(u+dt*.17,best+.02,1);idle=0}else idle+=dt;
+      while(food.length&&u>=food[0]-.02){const p=sp(food.shift());tone(420,.1,0,'sine',.12,600);confetti(x+p.x*h,y+p.y*h,9)}
+      if(idle>9){idle=0;sssSound(1.2)}
+      if(u>=.995){won=.001;$('sss').hidden=true;confetti(x,y,50);yay();caption(hot('Snake'),'蛇自己变成了一个 S');after(.7,()=>sssSound(.8));after(1.7,()=>say('Snake!'));after(4,next)}}
+    else won+=dt},
+  draw(){backdrop('#8fdc6b','#4fbf5f','#2a9d57');const{x,y,h}=geo();
+    if(!won){sLine(x,y,h);g.strokeStyle='rgba(43,23,70,.35)';g.lineWidth=h*.2;g.stroke();g.strokeStyle='rgba(255,253,245,.8)';g.lineWidth=h*.17;g.stroke();for(const f of food){const p=sp(f);art('berry',x+p.x*h,y+p.y*h,h*.05,Math.sin(now*3+f*9)*.12)}}
+    snake(x,y,h,Math.max(u,.02),won?1:ear.level);
+    if(!won){const p=sp(u),hx=x+p.x*h,hy=y+p.y*h;if(!near){const q=sp(u+.06+.1*((now*.7)%1));g.beginPath();g.arc(x+q.x*h,y+q.y*h,h*.055,0,T);g.lineWidth=h*.018;g.strokeStyle=CORAL;g.stroke()}
+      if(!ear.on){for(let i=0;i<3;i++){const k=(now*.5+i/3)%1;g.globalAlpha=1-k;words('z',hx+h*(.1+k*.14),hy-h*(.1+k*.16),h*(.05+k*.05));g.globalAlpha=1}}
+      earMeter(9*U,H*.5)}cursors()}}};
+
+const skate=()=>{const pairs=[['sun','moon'],['sock','hat'],['star','ball'],['spoon','key'],['sandwich','apple']];let q=pairs.map((p,i)=>({p,i,miss:false})),cur=null,z=0,st=0,base=null,msg=null,roll=0;
+  const deal=()=>{if(!q.length){caption('You did it!','全部接到了');say('Super!');yay();return after(1.6,next)}
+      cur=q.shift();cur.side=Math.random()<.5?-1:1;z=0;msg=null;caption('Which one says <i>sss</i>?','听两个词，身体往 S 开头的那一边倾斜');
+      const[a,b]=cur.side<0?cur.p:[cur.p[1],cur.p[0]];cur.say=[[.6,a,-1],[1.9,b,1]]};
+  const lane=(s,k)=>W/2+s*lerp(.035,.26,k*k)*W, ly=k=>lerp(H*.42,H*.7,k*k);
+  return{start(){first=0;done5=0;base=cam&&body.mid?body.mid.x:W/2;caption('Lean left, lean right!','先试一下：身体左右倾斜，滑板会跟着动');say('Lean left! Lean right!');after(3.6,deal)},
+  step(dt){roll+=dt;
+    let aim=0;if(cam){if(body.mid){aim=(body.mid.x-base)/(W*.13)+(body.nose.x-body.mid.x)/Math.max(body.sw,1)*1.5;if(!cur)base=lerp(base,body.mid.x,clamp(dt*.8))}}else if(ptr.on)aim=(ptr.x-W/2)/(W*.2);if(keys.l)aim=-1;if(keys.r)aim=1;
+    st=lerp(st,clamp(aim,-1.15,1.15),clamp(dt*7));
+    if(cur&&!msg){z+=dt/5.6;for(const s of cur.say)if(!s.done&&z*5.6>s[0]){s.done=1;say(s[1],false);cur.glow={side:s[2],t:now}}
+      if(z>=1){const good=Math.sign(st)===cur.side&&Math.abs(st)>.2,flat=Math.abs(st)<=.2;msg={good,flat,w:cur.p[good?0:1]};
+        if(good){if(!cur.miss)first++;done5++;confetti(lane(cur.side,1),ly(1),30);yay();caption(hot(cur.p[0]),'接到了');sssSound(.6,.45);after(1.15,()=>say(cur.p[0]));after(2.7,deal)}
+        else{cur.miss=true;oops();q.push({...cur});caption('Listen for <i>sss</i>','没关系，等会儿再来一次');const w=cur.p[0];after(.4,()=>sssSound(.6));after(1.1,()=>say(w));after(2.9,deal)}}}},
+  draw(){backdrop('#4cc3ee','#2aa3d8','#1b84bd');
+    const y0=H*.4,f=.62;g.fillStyle=cam?'rgba(43,23,70,.55)':'rgba(43,23,70,.88)';g.beginPath();g.moveTo(W/2-W*.07,y0);g.lineTo(W/2+W*.07,y0);g.lineTo(W/2+W*f,H);g.lineTo(W/2-W*f,H);g.fill();
+    for(let i=0;i<7;i++){const k=((i+roll*1.4)%7)/7,a=lerp(y0,H,k*k),b=lerp(y0,H,Math.min(1,(k+.07)**2)),w=lerp(.4,2.6,k*k)*U;g.fillStyle=SUN;g.beginPath();g.moveTo(W/2-w*.8,a);g.lineTo(W/2+w*.8,a);g.lineTo(W/2+w,b);g.lineTo(W/2-w,b);g.fill()}
+    for(const s of[-1,1]){g.strokeStyle='#fff';g.lineWidth=1.2*U;g.beginPath();g.moveTo(W/2+s*W*.07,y0);g.lineTo(W/2+s*W*f,H);g.stroke()}
+    if(cur){const k=clamp(z);for(const[w,s]of[[cur.p[0],cur.side],[cur.p[1],-cur.side]]){const gl=cur.glow&&cur.glow.side===s?clamp(1-(now-cur.glow.t)):0;let r=lerp(5.5,15,k*k)*U*(1+gl*.35),a=1;if(msg){if(w===cur.p[0]&&msg.good)r*=1.25;else a=.25}
+        art(w,lane(s,k),ly(k)-r*.9,r,Math.sin(now*3+s)*.1,a)}}
+    const x=W/2+st*.26*W,y=H*.74;art('board',x,y,13*U,st*.14);g.save();g.translate(x,y-4*U);g.rotate(st*.22);
+      const coil=(w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.ellipse(0,-2*U,6.5*U,2.4*U,0,0,T);g.stroke();g.beginPath();g.moveTo(0,-4*U);g.bezierCurveTo(-7*U,-9*U,7*U,-11*U,0,-16*U);g.stroke()};coil(5.6*U,'#fff');coil(3.8*U,LEAF);head(0,-17*U,3.8*U,-Math.PI/2,1);g.restore();
+    for(let i=0;i<5;i++)art('star',W/2+(i-2)*8*U,W>H?8*U:H*.13,3.2*U,0,i<done5?1:.35)}}};
+
+const glasses=()=>{let pos=null,held=false,worn=0,shine=0,count=0,flash=0;
+  const face=()=>{if(cam&&body.eyeL&&now-body.seen<1.5){const a=body.eyeL,b=body.eyeR,d=hyp(a.x-b.x,a.y-b.y);return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,r:Math.max(body.ears*.56,d*1.25),an:.7*Math.atan2(b.y-a.y,b.x-a.x)}}return cam?null:{x:W/2,y:H*.43,r:14*U,an:0}};
+  const kid=()=>{const x=W/2,y=H*.46;g.fillStyle=SKY;g.beginPath();g.moveTo(x-30*U,H);g.quadraticCurveTo(x-28*U,y+25*U,x,y+25*U);g.quadraticCurveTo(x+28*U,y+25*U,x+30*U,H);g.fill();g.fillStyle='#f0b48a';g.fillRect(x-6*U,y+14*U,12*U,13*U);
+    g.fillStyle=INK;g.beginPath();g.arc(x,y-5*U,21.5*U,Math.PI*.96,Math.PI*2.04);g.fill();g.fillStyle='#f8c49c';g.beginPath();g.ellipse(x,y,18.5*U,20*U,0,0,T);g.fill();for(const s of[-1,1]){g.beginPath();g.arc(x+s*18.5*U,y+U,3.6*U,0,T);g.fill()}
+    g.fillStyle=INK;g.beginPath();g.moveTo(x-18.5*U,y-3*U);g.bezierCurveTo(x-20*U,y-30*U,x+20*U,y-30*U,x+18.5*U,y-3*U);g.quadraticCurveTo(x+9*U,y-13*U,x-3*U,y-10*U);g.quadraticCurveTo(x-13*U,y-10*U,x-18.5*U,y-3*U);g.fill();
+    for(const s of[-1,1]){g.beginPath();g.arc(x+s*7*U,y-2*U,1.9*U,0,T);g.fill()}g.fillStyle=CORAL;g.beginPath();g.arc(x,y+7*U,6*U,.15,Math.PI-.15);g.fill()};
+  const picture=f=>{ // 明星照：只截孩子和墨镜
+    const c=document.createElement('canvas');c.width=900;c.height=1120;const k=c.getContext('2d'),d=cv.width/W,s=Math.min(Math.max(f.r*5.2,H*.5),W,H*.98),sx=clamp(f.x-s/2,0,W-s),sy=clamp(f.y-s*.45,0,H-s);
+    k.fillStyle=PAPER;k.fillRect(0,0,900,1120);k.drawImage(cv,sx*d,sy*d,s*d,s*d,40,40,820,820);
+    const keep=[g.getTransform()];k.lineCap=k.lineJoin='round';const P=(w,col)=>{k.beginPath();for(const p of SP)k.lineTo(150+p.x*190,935+p.y*190);k.lineWidth=w;k.strokeStyle=col;k.stroke()};P(64,PAPER);P(40,CORAL);
+    const nm=$('name').value.trim();k.fillStyle=INK;k.textBaseline='middle';k.font='700 74px Fredoka,"PingFang SC","Microsoft YaHei",sans-serif';k.fillText('is for Star',265,930);k.font='600 46px Fredoka,"PingFang SC","Microsoft YaHei",sans-serif';k.fillText(nm?nm+' ★':'★ ★ ★',268,1020);
+    return c.toDataURL('image/jpeg',.9)};
+  return{start(){pos={x:W*.84,y:H*.34};caption('Grab the <i>s</i>unglasses!','伸手抓住墨镜，拿到自己眼睛前面');say('Grab the sunglasses! Put them on!')},
+  step(dt){const f=face();if(flash)flash=Math.max(0.001,flash-dt*1.6);
+    if(!worn){const h=hands();if(!held){const hit=h.find(p=>hyp(p.x-pos.x,p.y-pos.y)<15*U);if(hit){held=true;tone(500,.12,0,'sine',.2,800)}}
+      else if(h.length){const p=h.reduce((a,b)=>hyp(a.x-pos.x,a.y-pos.y)<hyp(b.x-pos.x,b.y-pos.y)?a:b);pos=ease(pos,p,clamp(dt*14))}
+      if(held&&f&&hyp(pos.x-f.x,pos.y-f.y)<Math.max(f.r*1.5,13*U)){worn=.001;$('sss').hidden=false;yay();caption('Say <i>sssss</i>!','发 ssss，让墨镜闪起来，然后拍照');after(.6,()=>say('Sunglasses! Now make them shine!'));after(3.6,()=>sssSound(1))}}
+    else if(!count){worn+=dt;if(ear.on)shine=Math.min(1,shine+dt/1.8);if(shine>=1){count=.001;$('sss').hidden=true;caption('You are a <i>s</i>tar!','看镜头，摆个姿势');say('You are a star! Three, two, one!')}}
+    else if(!shot){count+=dt;if(count>3.4&&f){L.draw(true);shot=picture(f);flash=1;confetti(f.x,f.y,60);tone(1400,.06,0,'square',.1);after(1.3,next)}}},
+  draw(clean){backdrop('#ff8f7a','#ff6b58','#f04a3a');if(!cam)kid();const f=face();
+    if(worn&&f){if(shine){g.save();g.translate(f.x,f.y);for(let i=0;i<12;i++){g.rotate(T/12);g.fillStyle=`rgba(255,206,43,${.5*shine})`;g.beginPath();g.moveTo(f.r*1.5,-f.r*.1);g.lineTo(f.r*(1.9+.5*shine+.12*Math.sin(now*9+i)),0);g.lineTo(f.r*1.5,f.r*.1);g.fill()}g.restore()}
+      art('specs',f.x,f.y+f.r*.04,f.r*1.08,f.an);if(shine>.1)for(const s of[-1,1])art('star',f.x+s*f.r*.95*Math.cos(f.an),f.y-f.r*.35+s*f.r*.95*Math.sin(f.an),f.r*.2*shine*(1+.2*Math.sin(now*8+s)),now*s)}
+    else if(pos){if(!held){g.beginPath();g.arc(pos.x,pos.y,(17+1.5*Math.sin(now*4))*U,0,T);g.fillStyle='rgba(255,206,43,.6)';g.fill();g.lineWidth=U;g.strokeStyle='#fff';g.stroke()}art('specs',pos.x,pos.y,13*U,Math.sin(now*2)*.1)}
+    if(clean===true)return;
+    if(worn&&!count)earMeter(9*U,H*.5);if(count&&!shot){const n=3-Math.floor((count-.4));if(n>0&&n<4)words(String(n),W/2,H*.16,18*U,CORAL)}
+    if(!worn)cursors();if(flash){g.fillStyle=`rgba(255,255,255,${flash})`;g.fillRect(0,0,W,H)}}}};
+
+const LEVELS=[catchS,feedSnake,skate,glasses];
+function begin(){$('home').hidden=true;$('end').hidden=true;$('bar').hidden=$('cap').hidden=false;playing=true;t0=now;ear.total=0;first=done5=0;shot='';idx=-1;bits.length=0;next()}
+function stop(){playing=false;L=null;timers=[];bits.length=0;$('bar').hidden=$('cap').hidden=$('sss').hidden=true;window.speechSynthesis&&speechSynthesis.cancel()}
+function finish(){const sec=now-t0,n=$('name').value.trim();stop();$('end').hidden=false;$('endh').textContent=n?n+'，S 归你了！':'S 归你了！';
+  $('photo').hidden=$('save').hidden=!shot;if(shot)$('photo').src=$('save').href=shot;
+  $('d1').textContent=ear.total.toFixed(0)+' 秒';$('d2').textContent=first+' / 5';$('d3').textContent=Math.floor(sec/60)+' 分 '+Math.round(sec%60)+' 秒';closeCamera()}
+async function go(useCam){
+  audioOn();say(' ');$('err').hidden=true;
+  if(useCam){const b=$('go');b.disabled=true;b.textContent='正在打开…';
+    const slow=setTimeout(()=>b.textContent='正在下载识别模型…',2500);
+    try{if(!navigator.mediaDevices)throw Error('https');await openCamera()}
+    catch(e){console.warn(e);closeCamera();$('home').hidden=false;$('end').hidden=true;$('err').hidden=false;$('err').textContent=e.name==='NotAllowedError'?'没有拿到摄像头权限。请点地址栏左边的图标，允许摄像头和麦克风，再试一次。':e.name==='NotFoundError'?'没有找到摄像头。可以先用鼠标或手指试玩。':e.message==='https'?'手机上需要通过 https 网址打开才能用摄像头。可以先用手指试玩。':'识别模型没有加载成功，请检查网络后再试，或先用鼠标试玩。';return}
+    finally{clearTimeout(slow);b.disabled=false;b.textContent='打开摄像头，开始'}}
+  lastCam=useCam;begin();
+}
+let lastCam=false;const keys={};
+$('go').onclick=()=>go(true);$('touch').onclick=()=>go(false);$('again').onclick=()=>go(lastCam);
+$('skip').onclick=()=>{$('sss').hidden=true;window.speechSynthesis&&speechSynthesis.cancel();next()};
+$('quit').onclick=()=>{stop();closeCamera();$('home').hidden=false};
+const s=$('sss');s.onpointerdown=e=>{ear.btn=true;e.preventDefault()};for(const e of['pointerup','pointercancel','pointerleave'])s.addEventListener(e,()=>ear.btn=false);s.oncontextmenu=e=>e.preventDefault();
+addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true});addEventListener('visibilitychange',()=>{if(!document.hidden&&cam){vid.play().catch(()=>{});ac&&ac.resume()}});
+addEventListener('pointerdown',e=>{if(ac&&ac.state!=='running')ac.resume();if(e.target===cv){ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!playing)return;if(e.code==='Space'){ear.btn=true;e.preventDefault()}if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1});
+addEventListener('keyup',e=>{if(e.code==='Space')ear.btn=false;if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0});
+
+function poster(){scene('#ffce2b','#ffb81f','#ff9a2e');const wide=W>H,h=wide?Math.min(H*.8,W*.42):Math.min(W*.8,H*.44),x=wide?W*.77:W*.54,y=wide?H*.5:H*.27;
+  snake(x,y,h,.9+.06*Math.sin(now*.9),1);const k=h*.1;art('berry',x-h*.52,y+h*.2,k,Math.sin(now*2)*.15);art('star',x+h*.26,y-h*.1,k*.9,now*.2);art('sock',x-h*.02,y-h*.22,k*.9,-.2);if(wide)art('specs',x-h*.1,y+h*.2,k*1.25,.15)}
+let last=performance.now();
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;listen(dt);
+  for(const q of timers.filter(q=>q.at<=now)){const i=timers.indexOf(q);if(i>=0){timers.splice(i,1);q.f()}}
+  if(L){L.step(dt);L&&L.draw();drawBits(dt);if(L&&cam&&now-body.seen>2){words('Where are you?',W/2,H*.5,7*U,CORAL);words('退后一点，让我看到头和肩膀',W/2,H*.5+8*U,4*U)}}
+  else if(!$('home').hidden)poster();
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__t={ear,body,bands,isS,get idx(){return idx},get lm(){return lm},onPose,get L(){return L}};
+}
+</script>
+</body>
+</html>
