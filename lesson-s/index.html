@@ -128,7 +128,7 @@ function listen(dt){let s=false,v=false;
   if(ear.an){ear.an.getFloatFrequencyData(ear.buf);const b=bands(ear.buf,ac.sampleRate);ear.b=b;const lo=max(b[0],b[1]);
     if(now>mute&&isFinite(b[2])&&isFinite(lo)){
       if(ear.cal<.6){ear.cal+=dt;ear.fl=ear.cal<=dt*1.5?min(b[2],-58):max(ear.fl,min(b[2],-58));ear.fv=ear.cal<=dt*1.5?min(lo,-45):max(ear.fv,min(lo,-45))}
-      else{s=isS(b,ear.fl);v=s||lo>ear.fv+11;if(!s)ear.fl+=(b[2]-ear.fl)*cl(dt*(b[2]<ear.fl?2:.25));if(!v)ear.fv+=(lo-ear.fv)*cl(dt*(lo<ear.fv?2:.3));else if(ear.hv>=.3)ear.fv+=dt*1.2}}}
+      else{s=isS(b,ear.fl);v=s||lo>ear.fv+8;if(!s)ear.fl+=(b[2]-ear.fl)*cl(dt*(b[2]<ear.fl?2:.25));if(!v)ear.fv+=(lo-ear.fv)*cl(dt*(lo<ear.fv?2:.3));else if(ear.hv>=.3)ear.fv+=dt*1.2}}}
   ear.rs=s||ear.btn;ear.rv=v||ear.btn;ear.hs=cl(ear.hs+(s?dt:-dt*.7),0,.3);ear.hv=cl(ear.hv+(v?dt:-dt*.8),0,.3);
   ear.s=ear.btn||(ear.s?ear.hs>.04:ear.hs>.1);ear.v=ear.btn||(ear.v?ear.hv>.04:ear.hv>.09);
   ear.lv=lp(ear.lv,(wantEar==='v'?ear.v:ear.s)?1:0,cl(dt*10));if(ear.s&&seg_>=0)ear.total+=dt}
@@ -285,12 +285,12 @@ async function sayS(tries=3){for(let i=0;i<tries;i++){await turn();earOn('s');le
     if(i<tries-1){fxs.soft();cap('You can do it!','再来一次，听豆豆说');await talk('youcan',v>.15?'z_s_voice':'z_s_quiet');mouthOn=1;await talk('~1.2');mouthOn=0}}
   await talk('goodtry');return 0}
 let force=[],dbgT='',mouthOn=0;
-async function listenWord(w,limit){await turn();earOn('v');const a0=rec.n;let on=0,q=0,s=0,b=0,last=now;const ok=await until(()=>{const d=now-last;last=now;if(ear.btn)b+=d;if(ear.rv){on+=d;q=0}else q+=d;if(ear.rs)s+=d;if(on<.09&&q>.5)on=s=0;return on>=.12&&(q>.34||on>2)},limit);await sleep(.08);earOff();
+async function listenWord(w,limit,tr=0){await turn();earOn('v');const a0=rec.n;let on=0,q=0,s=0,b=0,last=now;const ok=await until(()=>{const d=now-last;last=now;if(ear.btn)b+=d;if(ear.rv){on+=d;q=0}else q+=d;if(ear.rs)s+=d;if(on<.09&&q>.5)on=s=0;return on>=.12&&(q>.34||on>2)},limit);await sleep(.08);earOff();
   if(force.length){const l=force.shift();if(l!==null)stat.said++;return l===null?null:{lv:l,why:'near'}}if(!ok)return null;stat.said++;if(b>.05||!rec.sr)return{lv:2};
-  const x=rec.get(a0),r=ASR.score(x,rec.sr);if(!r)return null;const i=LIST.indexOf(w),p=r.p[i],m=r.p.indexOf(max(...r.p)),lv=p>.5?2:p>.12||m===i||(m===6&&p>.03&&s>.07&&r.dur>.25)?1:0;dbgT=`${w} ${(p*100).toFixed(0)}% | ${(ASR.WORDS[m]||'other')} ${(r.p[m]*100).toFixed(0)}% | s ${s.toFixed(2)} -> ${lv}`;
+  const x=rec.get(a0),r=ASR.score(x,rec.sr);if(!r)return null;const i=LIST.indexOf(w),p=r.p[i],m=r.p.indexOf(max(...r.p)),o=max(...r.p.filter((_,j)=>j!==i&&j<6)),lv=p>.3||m===i?2:tr||!(o>.85&&p<.02)?1:0;dbgT=`${w} ${(p*100).toFixed(0)}% | ${(ASR.WORDS[m]||'other')} ${(r.p[m]*100).toFixed(0)}% | s ${s.toFixed(2)} -> ${lv}`;
   const sr=rec.sr,c=x.slice(max(0,floor((r.a-.06)*sr)),floor((r.b+.1)*sr));if(lv&&(!takes[w]||lv>=takes[w].lv))takes[w]={x:c,sr,lv};return{lv,why:s<.05?'onset':'near'}}
 const takes={};
-async function sayWord(w,o={}){const n=o.tries||3;let quiet=0;const show=o.cap||(()=>cap(S1(w)+'!','该你说啦'));for(let i=0;i<n;i++){if(i)show();const r=await listenWord(w,i?5:o.limit||6);
+async function sayWord(w,o={}){const n=o.tries||3;let quiet=0;const show=o.cap||(()=>cap(S1(w)+'!','该你说啦'));for(let i=0;i<n;i++){if(i)show();const r=await listenWord(w,i?5:o.limit||6,i);
     if(r&&r.lv){stat.word[w]=max(stat.word[w]||0,r.lv);if(!o.cap)cap(S1(w)+'!','');await praise(r.lv,w);return r.lv}
     if(i===n-1)break;if(!r){if(quiet++){break}await talk('z_r_quiet',w);continue}
     fxs.soft();cap(`You can do it! ${S1(w)}`,'');await talk('youcan',r.why==='onset'?'z_r_onset':'z_r_near');slow=1;await talk('~.8','r_'+w);slow=0;await sleep(.15);await talk(w)}
