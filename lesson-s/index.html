@@ -359,15 +359,15 @@ const word=(w,n)=>async()=>{const d=WD[w];setScene(d.sc,d.to||d.sc,d.to?0:1);let
 
 // ---------- 第三部分：游戏 ----------
 const OTHER=['moon','hat','ball','key','apple','cup'];
-async function river(){setScene('river');two=false;leanOK=true;const oth=shuf(OTHER);let q=shuf(LIST).map((w,i)=>({w,o:oth[i],miss:0})),c=null,z=0,st=0,msg=null,roll=0,bx=null,tot=0,done=0,glow={};
+async function river(){setScene('river');two=false;leanOK=true;const oth=shuf(OTHER);let q=shuf(LIST).map((w,i)=>({w,o:oth[i],miss:0})),c=null,z=0,st=0,msg=null,roll=0,bx=null,tot=0,done=0,glow={},fast=0,arm=0,hold=0;
   const ly=k=>lp(H*(wide?.46:.27),H*(wide?.7:.64),k*k),lane=(s,k)=>W/2+s*lp(wide?.04:.15,wide?.25:.28,k*k)*W;
   V={back(){},front(g){const y0=H*(wide?.47:.62);g.beginPath();g.moveTo(W/2-W*.08,y0);g.lineTo(W/2+W*.08,y0);g.lineTo(W/2+W*.62,H);g.lineTo(W/2-W*.62,H);g.closePath();g.fillStyle=lin(g,0,y0,0,H,'rgba(127,211,224,.75)','rgba(38,142,172,.93)');g.fill();g.strokeStyle='#f5d48e';g.lineWidth=1.6*U;for(const s of[-1,1]){g.beginPath();g.moveTo(W/2+s*W*.08,y0);g.lineTo(W/2+s*W*.62,H);g.stroke()}
       g.strokeStyle='rgba(255,255,255,.6)';for(let i=0;i<9;i++){const k=((i/9+roll*.14)%1),y=lp(y0,H,k*k),w=W*lp(.03,.2,k*k),x=W/2+((i%3)-1)*W*lp(.05,.36,k*k);g.lineWidth=U*lp(.2,.9,k);g.beginPath();g.moveTo(x-w/2,y);g.quadraticCurveTo(x-w/4,y-w*.12,x,y);g.quadraticCurveTo(x+w/4,y+w*.12,x+w/2,y);g.stroke()}
       if(c){const k=cl(z);for(const[w,s]of[[c.w,c.side],[c.o,-c.side]]){const gl=cl(1-(now-(glow[s]??-9)));let r=lp(6.5,13.5,k*k)*U*(1+gl*.35),a=1;if(msg){if(w===c.w)r*=1.2;else a=.25}icon(g,w,lane(s,k),ly(k)-r+sin(now*3+s)*U,r,a,sin(now*2+s)*.08)}}
       const x=W/2+st*.26*W,y=H*(wide?.75:.76),s=min(sz()*.85,W*.09);g.save();g.translate(x,y);g.rotate(st*.12+sin(now*2)*.03);pa(g,`M${-s*2.5} ${-s*.3}Q0 ${s*1.5} ${s*2.7} ${-s*.5}Q${s*.5} ${s*.2} ${-s*2.5} ${-s*.3}Z`,'#4fae5f','#2d7a43',s*.1);g.restore();suki(g,x,y-s*.05,s,msg?(msg.good?'happy':'sad'):'happy',{dry:1,tilt:st*.2,lx:cl(st*2,-1,1),hiss:now<sssT});for(let i=0;i<6;i++)starS(g,W/2+(i-2.5)*7*U,wide?9*U:H*.12,2.8*U,i<done?SUN:'rgba(255,250,240,.7)',i<done?PAPER:null)}};
-  tick_=dt=>{roll+=dt;let aim=0;if(B){if(bx===null)bx=B.mid.x;aim=(B.mid.x-bx)/(cam?max(W*.1,B.S*.45):B.S*.28)+(cam?(B.face.x-B.mid.x)/B.S*1.3:0);if(!c&&cam)bx=lp(bx,B.mid.x,cl(dt*.8))}if(keys.l)aim=-1;if(keys.r)aim=1;st=lp(st,cl(aim,-1.1,1.1),cl(dt*7));if(c&&!msg)z=min(1,z+dt/6)};
-  cap('','');await talk('z_river');await sleep(1.6);cap('<i>sss</i>?','');await talk('z_which','~.8');
-  while(q.length&&tot++<11){c=q.shift();c.side=random()<.5?-1:1;dbg={side:c.side};z=0;msg=null;glow={};const a=c.side<0?c.w:c.o,b=c.side<0?c.o:c.w;await sleep(.35);glow[-1]=now;await talk(a);await sleep(.25);glow[1]=now;await talk(b);await until(()=>z>=1);const good=Math.sign(st)===c.side&&abs(st)>.2;msg={good};
+  tick_=dt=>{roll+=dt;let aim=0;if(B){if(bx===null)bx=B.mid.x;aim=(B.mid.x-bx)/(cam?max(W*.1,B.S*.45):B.S*.28)+(cam?(B.face.x-B.mid.x)/B.S*1.3:0);if(!c&&cam)bx=lp(bx,B.mid.x,cl(dt*.8))}if(keys.l)aim=-1;if(keys.r)aim=1;st=lp(st,cl(aim,-1.1,1.1),cl(dt*7));if(c&&!msg){if(arm&&abs(st)>.35){hold+=dt;if(hold>.25)fast=1}else hold=0;z=min(1,z+dt*(fast?3:1/4.5))}};
+  cap('','');await talk('z_river');await sleep(.5);cap('<i>sss</i>?','');await talk('z_which','~.8');
+  while(q.length&&tot++<11){c=q.shift();c.side=random()<.5?-1:1;dbg={side:c.side};z=0;msg=null;glow={};fast=arm=hold=0;const a=c.side<0?c.w:c.o,b=c.side<0?c.o:c.w;await sleep(.15);glow[-1]=now;await talk(a);await sleep(.12);glow[1]=now;arm=1;await talk(b);await until(()=>z>=1);const good=Math.sign(st)===c.side&&abs(st)>.2;msg={good};
     if(good){if(!c.miss)stat.pick++;done++;party(lane(c.side,1),ly(1),24);fxs.yay();cap(S1(c.w),WD[c.w].zh);await talk(c.w)}else{fxs.oops();cap(S1(c.w),'');await talk('z_river_no','~.5',c.w);if(c.miss<2)q.push({...c,miss:c.miss+1})}await sleep(.3)}
   c=null;leanOK=false;await cheer()}
 
@@ -455,7 +455,7 @@ const SEG=[{id:'setup',c:0,f:setup},{id:'wake',c:0,f:wake},{id:'stretch',c:0,f:s
 let first=0,saved=0;try{saved=+localStorage.getItem('suki-s2')||0}catch(e){}
 const save=n=>{try{localStorage.setItem('suki-s2',n)}catch(e){}};
 async function intro(){setScene('hill');V={back(g){suki(g,side(),gy(),sz()*1.4,'sad',{dry:1})},front(){}};cap('','');await talk('z_words')}
-async function rest(n){save(n);setScene('hill');V={back(g){suki(g,side(),gy(),sz()*1.4,'happy',{lx:1})},front(){}};cap('','');fxs.yay();party(W/2,H*.35,50);coach='up';two=true;await talk('z_brk'+n);$('rest').hidden=false;let go=0,t=0,last=now;$('cont').onclick=()=>go=1;await until(()=>{const d=now-last;last=now;t=armsUp()?t+d:0;return go||t>.5});$('rest').hidden=true;coach=null;await talk('z_go')}
+async function rest(n){save(n)}
 async function play(i){run++;const me=run;seg_=i;if(cur){try{cur.stop()}catch(e){}cur=null}mute=0;coach=moving=wantEar=tick_=exc=fly=null;film=amp_=slow=mouthOn=0;two=true;squatOK=leanOK=false;prog=0;ear.btn=false;$('mic').hidden=$('rest').hidden=true;bar();pump();if(i>=SEG.length)return finish();
   try{await SEG[i].f()}catch(e){if(e===STOP)return;console.error(e)}if(me===run)play(i===0?startAt:i+1)}
 function bar(){$('prog').innerHTML=CH.map((_,c)=>{const a=SEG.map((s,i)=>[s,i]).filter(q=>q[0].c===c),d=a.filter(q=>q[1]<seg_).length/a.length;return`<i><b style="width:${d*100}%"></b></i>`}).join('')}
