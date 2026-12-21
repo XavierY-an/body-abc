@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid var(-
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 #home{position:fixed;left:0;top:0;bottom:0;width:min(560px,100%);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px clamp(20px,5vw,60px);overflow:auto}
 h1{margin:0;font-size:clamp(44px,7vw,76px);line-height:1}
-#home p{margin:0;max-width:28em}#abc{align-self:flex-start;min-height:44px;padding:8px 16px;font-size:16px;background:var(--paper);color:var(--ink);text-decoration:none}#abc{align-self:flex-start;min-height:44px;padding:8px 16px;font-size:16px;background:var(--paper);color:var(--ink);text-decoration:none}
+#home p{margin:0;max-width:28em}#abc{align-self:flex-start;min-height:44px;padding:8px 16px;font-size:16px;background:var(--paper);color:var(--ink);text-decoration:none}
 #home input{font:inherit;font-size:18px;border:3px solid var(--ink);border-radius:14px;padding:9px 14px;min-height:52px;width:15em;max-width:100%;background:var(--paper);color:var(--ink)}
 #chs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #chs button{padding:10px 6px;font-size:16px;flex-direction:column;gap:2px;border:3px solid transparent}
@@ -53,7 +53,6 @@ dl{margin:0 0 14px}dl div{display:flex;justify-content:space-between;gap:14px;pa
 <canvas id="c"></canvas>
 <video id="v" playsinline muted autoplay></video>
 <section id="home">
-  <a class="b" id="abc" href="../">← 全部字母</a>
   <a class="b" id="abc" href="../">← 全部字母</a>
   <h1>Pip's Pizza</h1>
   <p>给零基础孩子的字母 P 体感课。豆豆用中文带着玩，小企鹅 Pip 只听得懂英语。可以一次上完，也可以分几次上。</p>
@@ -578,7 +577,7 @@ function draw(dt){const g=G;if(seg_<0){poster(g);return}
   V.front(g);if(mouthOn&&id()!=='wake'){const m=mouthAt();mouth(g,m.x,m.y,m.r,now<sssT)}sockHud(g,dt);drawCoach(g);earMeter(g);drawFx(g,dt);if(exc){exc.t+=dt;excFront(g);if(exc&&exc.t>1.7)exc=null}
   if(location.search.includes('debug')){g.font='700 16px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(dbgT+'  Q'+Q+' '+round(1/max(fdt,.001))+'fps pose '+round(slowP)+'ms',W/2,H*.5)}
   if(paused){g.fillStyle='rgba(35,48,79,.72)';g.fillRect(0,0,W,H);const S=min(H*.12,W*.19),q=build(actor(W/2,H*.9-S*4.4,S,{x:W/2-S*1.1,y:H*.9-S*4},{x:W/2+S*1.1,y:H*.9-S*4}),null);g.globalAlpha=.6;drawActor(g,q,PAPER,PAPER);g.globalAlpha=1;g.font='700 '+min(W*.07,44)+'px Kid,"PingFang SC","Microsoft YaHei",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('快回到镜头里来！',W/2,H*.16)}}
-function poster(g){setScene(L.sc);scene(g);const w_=wide,x=w_?W*.75:W*.5,y=w_?H*.86:H*.36,s=w_?min(H*.15,W*.1):min(W*.13,H*.062);icon(g,L.reward,x-s*2.7,y-s*1.3,s*.95,1,-.15+sin(now)*.05);hero(g,x,y,s*1.3,'happy',{lx:-.8});icon(g,LIST[1],x+s*2.8,y-s*1.5,s*.85,1,sin(now*1.3)*.08)}
+function poster(g){setScene(L.sc);scene(g);const w_=wide,x=w_?W*.75:W*.5,y=w_?H*.86:H*.36,s=w_?min(H*.15,W*.1):min(W*.13,H*.062);icon(g,L.reward,x+s*2.5,y-s*3.1,s*.9,1,-.15+sin(now)*.05);hero(g,x,y,s*1.3,'happy',{lx:-.8});icon(g,LIST[1],x+s*2.9,y-s*.9,s*.75,1,sin(now*1.3)*.08)}
 let frozen=false,paused=0,lostAt=0,backAt=0;
 // 孩子走出镜头：整节课定格，语音叫他回来；回来后接着刚才的地方
 function watchLost(){if(!cam||seg_<1||frozen){paused=0;return}const p=performance.now(),gone=p-lastPose;if(!paused&&gone>2800){paused=1;lostAt=p;backAt=0;clipX('z_lost')}else if(paused){if(gone>500){backAt=0;if(p-lostAt>8500){lostAt=p;clipX('z_lost')}}else if(!backAt){backAt=p;clipX('z_found')}else if(p-backAt>1900)paused=0}}
