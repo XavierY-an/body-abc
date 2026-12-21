@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid var(-
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 #home{position:fixed;left:0;top:0;bottom:0;width:min(560px,100%);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px clamp(20px,5vw,60px);overflow:auto}
 h1{margin:0;font-size:clamp(44px,7vw,76px);line-height:1}
-#home p{margin:0;max-width:28em}
+#home p{margin:0;max-width:28em}#abc{align-self:flex-start;min-height:44px;padding:8px 16px;font-size:16px;background:var(--paper);color:var(--ink);text-decoration:none}
 #home input{font:inherit;font-size:18px;border:3px solid var(--ink);border-radius:14px;padding:9px 14px;min-height:52px;width:15em;max-width:100%;background:var(--paper);color:var(--ink)}
 #chs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #chs button{padding:10px 6px;font-size:16px;flex-direction:column;gap:2px;border:3px solid transparent}
@@ -53,6 +53,7 @@ dl{margin:0 0 14px}dl div{display:flex;justify-content:space-between;gap:14px;pa
 <canvas id="c"></canvas>
 <video id="v" playsinline muted autoplay></video>
 <section id="home">
+  <a class="b" id="abc" href="../">← 全部字母</a>
   <h1>Suki's Sock</h1>
   <p>给零基础孩子的字母 S 体感课。豆豆用中文带着玩，小蛇 Suki 只听得懂英语。可以一次上完，也可以分几次上。</p>
   <div id="chs"></div>
@@ -461,7 +462,7 @@ function bar(){$('prog').innerHTML=CH.map((_,c)=>{const a=SEG.map((s,i)=>[s,i]).
 let lock=null;const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
 function begin(){stat={said:0,jump:0,jn:0,pick:0,stripes:0,word:{},t:now};for(const k in takes)delete takes[k];ear.total=0;shot='';fx.length=0;$('home').hidden=$('end').hidden=true;$('prog').hidden=$('bar').hidden=false;startAt=max(1,SEG.findIndex(s=>s.c===first));awake();play(0)}
 function halt(){run++;bed(0);pump();seg_=-1;paused=0;coach=moving=wantEar=tick_=exc=null;film=0;V={back(){},front(){}};if(cur){try{cur.stop()}catch(e){}cur=null}for(const i of['prog','bar','mic','cap','rest'])$(i).hidden=true;closeCamera();if(lock){lock.release().catch(()=>{});lock=null}}
-function finish(){if(!shot)shoot();const n=$('name').value.trim(),s=stat;halt();save(0);$('end').hidden=false;$('endh').textContent=(n?n+'，':'')+'今天学会了 S！';$('photo').src=$('save').href=shot;$('d1').textContent=round(ear.total)+' 秒';$('d2').textContent=s.said+' 次';$('d3').textContent=s.jn?s.jump+' / '+s.jn:'没玩';
+function finish(){if(!shot)shoot();const n=$('name').value.trim(),s=stat;halt();save(0);$('end').hidden=false;$('endh').textContent=(n?n+'，':'')+'今天学会了 S！';try{localStorage.setItem('abc-done-s','1')}catch(e){};$('photo').src=$('save').href=shot;$('d1').textContent=round(ear.total)+' 秒';$('d2').textContent=s.said+' 次';$('d3').textContent=s.jn?s.jump+' / '+s.jn:'没玩';
   $('wl').innerHTML=LIST.map(w=>{const l=s.word[w];return`<li data-l="${l??-1}"><b>${S1(w)}</b><span>${l===2?'很清楚':l===1?'不错':l===0?'多练练':'没学'}</span></li>`}).join('')}
 
 const cursor=(g,p)=>{g.beginPath();g.arc(p.x,p.y,4*U,0,T);g.fillStyle='rgba(255,200,61,.6)';g.fill();g.lineWidth=U;g.strokeStyle=PAPER;g.stroke()};
