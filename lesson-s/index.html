@@ -453,10 +453,17 @@ const GEARS={
   tiger(g,x,t,w){for(const s of[-1,1]){dot(g,x+s*w*.74,t+w*.02,w*.38,'#ff9b2e');g.lineWidth=w*.07;g.strokeStyle='#6e3410';g.stroke();dot(g,x+s*w*.74,t+w*.06,w*.2,'#fff3dc')}band(g,x,t,w,'#ff9b2e','#6e3410');for(const s of[-1,0,1])pa(g,`M${x+s*w*.3} ${t-w*.06}l${s*w*.04} ${w*.2}`,0,'#6e3410',w*.08)},
   penguin(g,x,t,w){g.beginPath();g.ellipse(x,t+w*.42,w*1.1,w*.9,0,Math.PI,T);g.closePath();g.fillStyle='#23345f';g.fill();dot(g,x,t-w*.5,w*.24,'#fff');g.beginPath();g.ellipse(x,t+w*.42,w*1.1,w*.18,0,0,T);g.fillStyle=CORAL;g.fill();
     for(const s of[-1,1]){dot(g,x+s*w*.3,t+w*.02,w*.15,'#fff');dot(g,x+s*w*.3,t+w*.05,w*.07,INK)}pa(g,`M${x-w*.13} ${t+w*.16}L${x+w*.13} ${t+w*.16}L${x} ${t+w*.34}Z`,'#ff9b2e')}};
+Object.assign(GEARS,{
+  iguana(g,x,t,w){for(let i=-2;i<=2;i++){const a=i*.42,cx=x+sin(a)*w*1.0,cy=t+w*.55-cos(a)*w*.62;g.save();g.translate(cx,cy);g.rotate(a);pa(g,`M${-w*.19} ${w*.08}L0 ${-w*.5}L${w*.19} ${w*.08}Z`,'#ffb62e','#c9781c',w*.05);g.restore()}band(g,x,t,w,'#58b947','#2f7d33')},
+  bird(g,x,t,w){for(const[a,c]of[[-.5,'#d2553a'],[0,'#b9793f'],[.5,'#ffb62e']]){g.save();g.translate(x,t);g.rotate(a+sin(now*3)*.04);dot(g,0,-w*.55,w*.17,c,w*.5);pa(g,`M0 0V${-w*.85}`,0,'rgba(80,45,20,.55)',w*.05);g.restore()}band(g,x,t,w,'#b9793f','#7c4a22')},
+  monkey(g,x,t,w){for(const s of[-1,1]){dot(g,x+s*w*1.02,t+w*.3,w*.42,'#7a4b2e');g.lineWidth=w*.06;g.strokeStyle='#533019';g.stroke();dot(g,x+s*w*1.02,t+w*.32,w*.25,'#ffd9b0')}band(g,x,t,w,'#7a4b2e','#533019')},
+  dino(g,x,t,w){for(let i=-1;i<=1;i++){const a=i*.62,cx=x+sin(a)*w*.95,cy=t+w*.5-cos(a)*w*.66;dot(g,cx,cy-w*.1,w*(i?.24:.31),'#ff8fa3');g.lineWidth=w*.06;g.strokeStyle='#1f7a7c';g.stroke()}band(g,x,t,w,'#3bb3b0','#1f7a7c')},
+  goat(g,x,t,w){for(const s of[-1,1])pa(g,`M${x+s*w*.32} ${t+w*.06}Q${x+s*w*.45} ${t-w*.75} ${x+s*w*1.05} ${t-w*.68}Q${x+s*w*.78} ${t-w*.4} ${x+s*w*.68} ${t+w*.14}Z`,'#9a7650','#5f4328',w*.06);band(g,x,t,w,'#f6ead6','#c9ab80')},
+  octopus(g,x,t,w){for(const s of[-1,1])for(const k of[0,1]){const q=sin(now*3+k*2+s)*w*.08;pa(g,`M${x+s*w*(.45+k*.35)} ${t+w*(.02+k*.12)}q${s*w*(.3+k*.2)} ${-w*(.5-k*.3)} ${s*w*(.5+k*.2)+q} ${-w*(.35-k*.35)}`,0,k?'#cf4b45':'#ff7d6b',w*.18)}band(g,x,t,w,'#ff7d6b','#cf4b45');dot(g,x,t-w*.3,w*.44,'#ff7d6b',w*.42);for(const s of[-1,1]){dot(g,x+s*w*.17,t-w*.34,w*.13,'#fff');dot(g,x+s*w*.17,t-w*.32,w*.065,INK)}}});
 function band(g,x,t,w,c,d){g.beginPath();g.ellipse(x,t+w*.55,w*1.02,w*.6,0,Math.PI*1.05,Math.PI*1.95);g.lineWidth=w*.26;g.strokeStyle=d;g.stroke();g.lineWidth=w*.17;g.strokeStyle=c;g.stroke()}
 function prop(g,x,y,r){g.save();g.translate(x,y);g.rotate(sin(now*2)*.12);g.lineCap=g.lineJoin='round';
   if(PROP==='sock')sock(g,0,0,r);else if(PROP==='apple'){pa(g,`M0 ${-r*.55}C${r*.9} ${-r*1.05} ${r*1.25} ${r*.2} ${r*.45} ${r*.8}C${r*.2} ${r}${-r*.2} ${r}${-r*.45} ${r*.8}C${-r*1.25} ${r*.2} ${-r*.9} ${-r*1.05} 0 ${-r*.55}Z`,'#e8463c','#9e2a22',r*.1);pa(g,`M0 ${-r*.55}l${r*.08} ${-r*.35}`,0,'#6b4226',r*.12);pa(g,`M${r*.1} ${-r*.75}q${r*.4} ${-r*.3} ${r*.6} 0q${-r*.3} ${r*.2} ${-r*.6} 0Z`,'#52b96b','#2d7a43',r*.06)}
-  else if(typeof ICON!=='undefined'&&ICON[PROP]){g.scale(r/45,r/45);ICON[PROP](g)}g.restore()}
+  else if(typeof ICON!=='undefined'&&ICON[PROP]){g.scale(r/45,r/45);g.held=1;ICON[PROP](g);g.held=0}g.restore()}
 function wear(g){if(!B||seg_<0||id()==='setup')return;const f=B.face,h=B.hw;if(!f||!h)return;g.save();g.lineCap=g.lineJoin='round';(GEARS[GEAR]||GEARS.snake)(g,f.x,f.y-h*.8,h*.62);g.restore();
   if(film||!SEG[seg_]||SEG[seg_].c!==3)return;const p=hand('R')||hand('L');if(p)prop(g,p.x,p.y-h*.3,h*.42)}
 
@@ -468,11 +475,11 @@ const tape={ok:0,mime:'',clips:{},movie:null,
   start(){if(!this.ok)return null;try{const v=cv.captureStream(25).getVideoTracks()[0],a=this.mic(),ch=[],r=new MediaRecorder(new MediaStream(a?[v,a]:[v]),{mimeType:this.mime,videoBitsPerSecond:2.5e6}),o={r,v,t0:now,au:!!a};
     o.done=new Promise(y=>{r.onstop=()=>y(new Blob(ch,{type:this.mime}))});r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};r.start();return o}catch(e){console.warn(e);this.ok=0;return null}},
   async stop(o,k,ex={}){if(!o)return;const len=now-o.t0;try{o.r.stop()}catch(e){return}const b=await Promise.race([o.done,wait(3)]);try{o.v.stop()}catch(e){}if(!b||b.size<1500)return;
-    if(this.clips[k]&&this.clips[k].ok&&!ex.ok)return;const c=this.clips[k]={b,len,t0:o.t0,au:o.au,...ex};if(o.au&&ac)b.arrayBuffer().then(x=>ac.decodeAudioData(x)).then(ab=>{c.ab=ab}).catch(()=>{})}};
+    if(this.clips[k]&&this.clips[k].ok&&!ex.ok)return;const c=this.clips[k]={blob:b,len,t0:o.t0,au:o.au,...ex};if(o.au&&ac)b.arrayBuffer().then(x=>ac.decodeAudioData(x)).then(ab=>{c.ab=ab}).catch(()=>{})}};
 let heard={a:0,b:0};
 const mv=(()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(v);return v})();
 let mvOn=0,ttl=null,mvSrc=null;
-async function shot_(c,a,b,au){mvOn=0;if(mvSrc){try{mvSrc.stop()}catch(e){}mvSrc=null}const v=mv;c.url=c.url||URL.createObjectURL(c.b);if(v.dataset.k!==c.url){v.src=c.url;v.dataset.k=c.url;await Promise.race([new Promise(y=>v.onloadedmetadata=y),wait(2)]);
+async function shot_(c,a,b,au){mvOn=0;if(mvSrc){try{mvSrc.stop()}catch(e){}mvSrc=null}const v=mv;c.url=c.url||URL.createObjectURL(c.blob);if(v.dataset.k!==c.url){v.src=c.url;v.dataset.k=c.url;await Promise.race([new Promise(y=>v.onloadedmetadata=y),wait(2)]);
     if(!isFinite(v.duration)){v.currentTime=1e7;await Promise.race([new Promise(y=>v.ondurationchange=y),wait(1)])}}
   const d=isFinite(v.duration)?v.duration:c.len;a=cl(a,0,max(0,d-.1));b=cl(b,a+.1,d);v.currentTime=a;await Promise.race([new Promise(y=>v.onseeked=y),wait(1)]);try{await Promise.race([v.play(),wait(1.5)])}catch(e){}mvOn=1;
   if(au&&c.ab&&ac){const n=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=1.6;n.buffer=c.ab;n.connect(gn);gn.connect(bus);n.start(0,a+(c.ab.duration-d)*0);mvSrc=n;hush(b-a+.2)}
@@ -493,7 +500,7 @@ async function movie(){const C=tape.clips;if(!tape.ok||!ST.some((_,i)=>C['a'+i])
   bed(1);if(dst&&bed.g){bed.g.connect(dst);bed.r.connect(dst)}await sleep(2.4);card=0;
   for(let i=0;i<ST.length;i++){const d=ST[i],A_=C['a'+i],T_=C['t'+i];if(!A_&&!T_)continue;const said=T_&&T_.au&&T_.ab&&T_.b-T_.a>.15&&(T_.ok||T_.b-T_.a>.3);
     ttl={t:d.t,w:d.w,blank:1};const nar=(async()=>{await sleep(.4);clip('c'+(i+1));await sleep((buf['c'+(i+1)]||{duration:1.8}).duration+.15)})();
-    if(A_)await shot_(A_,max(0,A_.len-4),A_.len,0);await nar;
+    if(A_)try{await shot_(A_,max(0,A_.len-4),A_.len,0)}catch(e){if(e===STOP)throw e;console.warn(e)}await nar;
     if(said){ttl={t:d.t,w:d.w,who:nm||'你'};await shot_(T_,max(0,T_.a-T_.t0-.4),T_.b-T_.t0+.45,1)}else{ttl={t:d.t,w:d.w};await talk(d.w);cap('','')}await sleep(.35)}
   mvOn=0;ttl=null;card=2;fxs.clap();party(W*.3,H*.3,50);party(W*.7,H*.3,50);await talk('theend');await sleep(1);bed(0);await sleep(.6);
   if(out){try{out.stop();tape.movie=await Promise.race([out.done,wait(3)])}catch(e){}try{bus.disconnect(dst)}catch(e){}}film=0;card=0}
