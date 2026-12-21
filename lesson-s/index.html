@@ -41,7 +41,7 @@ small{font-size:14px}
 #mic{position:fixed;right:14px;bottom:max(150px,24vh);width:92px;height:92px;border-radius:50%;padding:0;background:var(--teal);color:#fff;font-size:17px;touch-action:none}
 #rest{position:fixed;left:0;right:0;bottom:max(96px,16vh);display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 14px}
 #end{position:fixed;inset:0;background:var(--sun);display:grid;grid-template-columns:minmax(0,auto) minmax(0,430px);gap:clamp(18px,5vw,60px);align-content:center;justify-content:center;align-items:center;padding:22px;overflow:auto}
-#end img{max-height:86vh;max-width:100%;display:block;border-radius:18px}
+#end img,#end video{max-height:86vh;max-width:100%;display:block;border-radius:18px}#media{display:grid;gap:12px;justify-items:center}#end video{background:#10172b;max-height:70vh}
 #end h2{margin:0 0 12px;font-size:clamp(28px,4.4vw,42px);line-height:1.15;text-wrap:balance}
 dl{margin:0 0 14px}dl div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:3px solid var(--ink)}dd{margin:0;font-size:20px;white-space:nowrap}
 #end ul{margin:4px 0 16px;padding-left:1.2em;font-size:16px}
@@ -60,7 +60,7 @@ dl{margin:0 0 14px}dl div{display:flex;justify-content:space-between;gap:14px;pa
   <input id="name" maxlength="14" placeholder="小朋友的名字（可不填）" aria-label="小朋友的名字" autocomplete="off">
   <p id="err" hidden></p>
   <div class="row"><button class="main" id="go">打开摄像头，上课</button><button id="touch">用鼠标或手指试玩</button></div>
-  <small>请大人在旁边陪着，清出一块空地，把手机架稳、音量调大。画面和声音只在这台设备上处理，不上传；孩子说的单词会暂存在内存里给小电影配音，关掉页面就没了。<b id="prep">识别功能准备中</b></small>
+  <small>请大人在旁边陪着，清出一块空地，把手机架稳、音量调大。画面和声音只在这台设备上处理，不上传。演故事时会录几段小视频，剪成最后的大电影；它只存在这台设备的内存里，不点“保存电影”，关掉页面就没了。<b id="prep">识别功能准备中</b></small>
 </section>
 <div id="prog" hidden></div>
 <div id="bar" hidden><button id="skip">跳过</button><button id="quit">退出</button></div>
@@ -68,13 +68,13 @@ dl{margin:0 0 14px}dl div{display:flex;justify-content:space-between;gap:14px;pa
 <button id="mic" hidden aria-label="按住代替发声">按住<br>发声</button>
 <section id="rest" hidden><button class="main" id="cont">继续玩（举起双手也行）</button><button id="later">今天先到这里</button></section>
 <section id="end" hidden>
-  <img id="photo" alt="孩子和 Suki 的合影卡">
+  <div id="media"><video id="mvout" controls playsinline hidden></video><img id="photo" alt="孩子和 Suki 的合影卡"></div>
   <div><h2 id="endh"></h2>
     <dl><div><dt>发出 /s/ 的总时长</dt><dd id="d1"></dd></div><div><dt>开口说英语</dt><dd id="d2"></dd></div><div><dt>听音反应（跳或定住）</dt><dd id="d3"></dd></div></dl>
     <ul id="wl"></ul>
     <b>这周在家可以这样玩</b>
     <ul><li>穿袜子时问他：What's this? A s-s-sock!</li><li>随手写一个 S，看他能不能说出 sss</li><li>睡前让他讲一遍 Suki 的故事，说几个词都算数</li></ul>
-    <div class="row"><button class="main" id="again">再上一次</button><a class="b" id="save" download="suki-s.jpg">保存合影</a></div></div>
+    <div class="row"><button class="main" id="again">再上一次</button><button class="main" id="mvsave" hidden>保存电影</button><a class="b" id="save" download="suki-s.jpg">保存合影</a></div></div>
 </section>
 
 <script>
@@ -286,7 +286,7 @@ async function sayS(tries=3){for(let i=0;i<tries;i++){await turn();earOn('s');le
     if(i<tries-1){fxs.soft();cap('You can do it!','再来一次，听豆豆说');await talk('youcan',v>.15?'z_s_voice':'z_s_quiet');mouthOn=1;await talk('~1.2');mouthOn=0}}
   await talk('goodtry');return 0}
 let force=[],dbgT='',mouthOn=0;
-async function listenWord(w,limit,tr=0){await turn();earOn('v');const a0=rec.n;let on=0,q=0,s=0,b=0,last=now;const ok=await until(()=>{const d=now-last;last=now;if(ear.btn)b+=d;if(ear.rv){on+=d;q=0}else q+=d;if(ear.rs)s+=d;if(on<.09&&q>.5)on=s=0;return on>=.12&&(q>.34||on>2)},limit);await sleep(.08);earOff();
+async function listenWord(w,limit,tr=0){await turn();earOn('v');const a0=rec.n;let on=0,q=0,s=0,b=0,last=now;const ok=await until(()=>{const d=now-last;last=now;if(ear.btn)b+=d;if(ear.rv){on+=d;q=0}else q+=d;if(ear.rs)s+=d;if(on<.09&&q>.5)on=s=0;return on>=.12&&(q>.34||on>2)},limit);heard={a:now-q-on,b:now-q};await sleep(.08);earOff();
   if(force.length){const l=force.shift();if(l!==null)stat.said++;return l===null?null:{lv:l,why:'near'}}if(!ok)return null;stat.said++;if(b>.05||!rec.sr)return{lv:2};
   const x=rec.get(a0),r=ASR.score(x,rec.sr);if(!r)return null;const i=LIST.indexOf(w),p=r.p[i],m=r.p.indexOf(max(...r.p)),o=max(...r.p.filter((_,j)=>j!==i&&j<6)),lv=p>.3||m===i?2:tr||!(o>.85&&p<.02)?1:0;dbgT=`${w} ${(p*100).toFixed(0)}% | ${(ASR.WORDS[m]||'other')} ${(r.p[m]*100).toFixed(0)}% | s ${s.toFixed(2)} -> ${lv}`;
   const sr=rec.sr,c=x.slice(max(0,floor((r.a-.25)*sr)),floor((r.b+.35)*sr));if(lv&&(!takes[w]||lv>=takes[w].lv))takes[w]={x:cleanTake(c,sr),sr,lv};return{lv,why:s<.05?'onset':'near',p:r.p}}
@@ -397,9 +397,9 @@ function basket(g,x,y,s,k){g.save();g.translate(x,y);g.scale(1,1+k*.12);pa(g,`M$
 const spans=(t,w,blank)=>t.split(' ').map(x=>{const k=x.replace(/[^a-z]/gi,'').toLowerCase()===w;return`<u>${k?(blank?'<i>s</i>___'+x.slice(w.length):S1(x)):x}</u>`}).join(' ');
 async function read(i,blank,k='s'+(i+1)){const u=[...$('en').querySelectorAll('u')],d=clip(k),t=now,n=blank??u.length,len=u.slice(0,n).map(e=>e.textContent.length+1.5),sum=len.reduce((a,b)=>a+b,0);await until(()=>{let q=(now-t)/d*sum,j=0;while(j<n-1&&q>len[j])q-=len[j++];u.forEach((e,m)=>e.className=m===j?'on':'');return now-t>d});u.forEach(e=>e.className='')}
 
-const act=i=>async()=>{const d=ST[i],v=page(i);V=v;tick_=dt=>v.tick(dt);cap('','');if(!i)await talk('z_story');
-  if(d.a){coach=d.a;await talk('z_p'+(i+1));await perform(d.a,{cue:'z_p'+(i+1),keep:1,on:x=>{if(i!==2)v.p=max(v.p,x)},args:d.a==='pull'?[3,c=>{v.pull(c);fxs.whoosh();if(c<3){clip('s3');cap(spans(d.t,d.w),'',1)}}]:d.a==='clap'?[3,()=>{v.clap();fxs.pop()}]:[]});v.p=1;v.done();fxs.yay();if(i===5){await sleep(1.1);shoot()}else await sleep(.35)}
-  else{await talk('z_p7');cap('<i>sss</i>...','轻轻吹气，哄她睡觉');await turn();earOn('s');let last=now,t=0;await until(()=>{const q=now-last;last=now;t+=q;if(ear.s&&now>mute-.15)v.p=min(1,v.p+q/1.5);if(t>11)v.p=min(1,v.p+q*.5);return v.p>=1});earOff();fxs.night();await sleep(.8)}
+const act=i=>async()=>{const d=ST[i],v=page(i);V=v;tick_=dt=>v.tick(dt);cap('','');if(!i){tape.init();await talk('z_story')}const tp=tape.start();
+  if(d.a){coach=d.a;await talk('z_p'+(i+1));await perform(d.a,{cue:'z_p'+(i+1),keep:1,on:x=>{if(i!==2)v.p=max(v.p,x)},args:d.a==='pull'?[3,c=>{v.pull(c);fxs.whoosh();if(c<3){clip('s3');cap(spans(d.t,d.w),'',1)}}]:d.a==='clap'?[3,()=>{v.clap();fxs.pop()}]:[]});v.p=1;v.done();fxs.yay();if(i===5){await sleep(1.1);shoot()}else await sleep(.35);tape.stop(tp,'a'+i)}
+  else{await talk('z_p7');cap('<i>sss</i>...','轻轻吹气，哄她睡觉');await turn();earOn('s');let last=now,t=0;await until(()=>{const q=now-last;last=now;t+=q;if(ear.s&&now>mute-.15)v.p=min(1,v.p+q/1.5);if(t>11)v.p=min(1,v.p+q*.5);return v.p>=1});earOff();fxs.night();await sleep(.8);tape.stop(tp,'a'+i)}
   cap(spans(d.t,d.w),'',1);await read(i);await sleep(.25);await talk(d.w);await sleep(.3)};
 const upto=d=>d.t.split(' ').map(x=>x.replace(/[^a-z]/gi,'').toLowerCase()).lastIndexOf(d.w);
 // 补全句子：单词到句子是一大步。答对才夸；答错先说清楚错在哪，再按 意思和动作 → 第一个音 → 示范答案 一级级给提示
@@ -408,7 +408,7 @@ function judge(r,w){if(!r)return{ok:false,kind:'quiet'};const i=LIST.indexOf(w);
   if(p[i]>=.2||(m===i&&p[i]>.02))return{ok:true};if(m!==i&&six[m]>.5)return{ok:false,kind:'was',x:LIST[m]};return{ok:false,kind:'huh'}}
 async function fill(i,d){const w=d.w,a=d.a||WD[w].a,blank=z=>cap(spans(d.t,w,1),z,1),done=async()=>{hintW=null;cap(spans(d.t,w),d.zh,1);await sleep(.2);await read(i);await sleep(.3)};
   for(let k=0;k<4;k++){if(k<3){blank('');await sleep(.15);await read(i,upto(d),'c'+(i+1))}
-    blank('该你说啦');const r=await listenWord(w,k===3?5:6),j=judge(r,w);
+    blank('该你说啦');const tp=tape.start(),r=await listenWord(w,k===3?5:6),j=judge(r,w);await tape.stop(tp,'t'+i,{a:heard.a,b:heard.b,ok:!!j.ok});
     if(j.ok){hintW=null;cap(spans(d.t,w),'',1);if(k<2)await praise(k?1:2,w);else{fxs.yay();if(B)party(B.mid.x,B.face.y,26);await talk('z_t_yes')}await done();return true}
     if(k===3){await talk('z_t_together');await talk(w);await done();return false}
     // 先说清楚刚才怎么了
@@ -440,18 +440,67 @@ function bed(on){if(!ac)return;const t=ac.currentTime;if(!on){if(bed.g){const g=
   const C=[[130.8,196,261.6,329.6],[98,196,246.9,293.7],[110,164.8,261.6,329.6],[87.3,174.6,220,261.6]];let k=0,t0=t+.2;
   const step=()=>{while(t0<ac.currentTime+3){for(const f of C[k%4]){const o=ac.createOscillator(),v=ac.createGain();o.type=k%2?'triangle':'sine';o.frequency.value=f;v.gain.setValueAtTime(0,t0);v.gain.linearRampToValueAtTime(.16,t0+.9);v.gain.setValueAtTime(.16,t0+2.6);v.gain.linearRampToValueAtTime(0,t0+3.8);o.connect(v);v.connect(lp);o.start(t0);o.stop(t0+3.9)}
       const ar=C[k%4];for(let i=0;i<4;i++)tone(ar[(i*2+1)%4]*2,.5,t0-ac.currentTime+.4+i*.75,'sine',.018);k++;t0+=3.2}};step();bed.iv=setInterval(step,1000)}
-// 孩子说话的时刻：停一拍，亮出"配音"标签，再放他的声音
-async function child(d,nm){cap(spans(d.t,d.w),'🎤 '+(nm||'你')+' 配音',1);await sleep(.22);amp_=1;await sleep(playTake(d.w)+.12);amp_=0;cap(spans(d.t,d.w),'',1)}
-async function movie(){const nm=$('name').value.trim();film=1;setScene('night');let tt=1;V={back(){},front(g){if(tt){g.fillStyle='rgba(35,48,79,.82)';g.fillRect(0,0,W,H);const z=min(W*.11,H*.13);wordArt(g,"Suki's Sock",W/2,H*.42,z);g.font=`700 ${z*.42}px Kid,"PingFang SC","Microsoft YaHei",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('配音演员：'+(nm||'你'),W/2,H*.42+z*1.1)}}};cap('','');await talk('z_movie');bed(1);await sleep(.8);
-  for(let i=0;i<ST.length;i++){const d=ST[i],v=page(i);tt=0;v.full();if(!i||i===6)v.p=0;V=v;tick_=dt=>{v.tick(dt);if(!i||i===6)v.p=min(1,v.p+dt*(i?.35:.8))};await sleep(.35);if(i===4){cap('Who has the sock?','',1);await talk('m5');await sleep(.3);await child(d,nm);await sleep(.25);await read(i)}else{cap(spans(d.t,d.w),'',1);await read(i,upto(d),'c'+(i+1));await child(d,nm)}await sleep(.6)}
-  fxs.night();cap('The end','');await talk('theend');bed(0);fxs.clap();party(W*.3,H*.3,50);party(W*.7,H*.3,50);await sleep(1.6);film=0;await talk('z_bye')}
 let film=0,amp_=0;
 function shoot(){try{const c=document.createElement('canvas'),g=c.getContext('2d');const ph=wide?620:980;c.width=1080;c.height=ph+490;g.fillStyle=SUN;g.fillRect(0,0,1080,ph+490);g.lineCap=g.lineJoin='round';const ar=1000/ph,sw=min(cv.width,cv.height*.84*ar),sh=sw/ar;g.save();g.beginPath();g.roundRect(40,40,1000,ph,36);g.clip();g.drawImage(cv,(cv.width-sw)/2,max(0,cv.height*.84-sh),sw,sh,40,40,1000,ph);g.restore();const k=[G];const n=$('name').value.trim();g.textAlign='center';g.textBaseline='middle';g.fillStyle=INK;g.font='700 74px Kid,"PingFang SC","Microsoft YaHei",sans-serif';g.fillText((n?n+' ':'')+'& Suki',540,ph+110);LIST.forEach((w,i)=>{icon(g,w,125+i*166,ph+270,66);wordArt(g,w,125+i*166,ph+380,50)});shot=c.toDataURL('image/jpeg',.9)}catch(e){console.warn(e)}}
 
 
+/* ================= 头饰、道具 ================= */
+// 孩子一进课就"变身"：头上戴主角的头饰；演故事时手里拿着这一课的宝贝
+const GEAR='snake',PROP='sock';
+const GEARS={
+  snake(g,x,t,w){band(g,x,t,w,'#3aa65a','#1f6b38');const y=t-w*.18;pa(g,`M${x-w*.1} ${y-w*.3}l${-w*.14} ${-w*.22}M${x-w*.1} ${y-w*.3}l${w*.06} ${-w*.26}`,0,CORAL,w*.06);g.beginPath();g.ellipse(x,y,w*.42,w*.3,0,0,T);g.fillStyle='#52b96b';g.fill();g.lineWidth=w*.07;g.strokeStyle='#1f6b38';g.stroke();for(const s of[-1,1]){dot(g,x+s*w*.17,y-w*.05,w*.1,'#fff');dot(g,x+s*w*.17,y-w*.03,w*.05,INK)}},
+  ant(g,x,t,w){const q=sin(now*4)*w*.08;for(const s of[-1,1]){pa(g,`M${x+s*w*.35} ${t+w*.1}Q${x+s*w*.4} ${t-w*.6} ${x+s*w*.72+q} ${t-w*1.05}`,0,'#5b3a9c',w*.11);dot(g,x+s*w*.72+q,t-w*1.05,w*.19,SUN);g.lineWidth=w*.06;g.strokeStyle='#5b3a9c';g.stroke()}band(g,x,t,w,'#8a5ad6','#5b3a9c')},
+  tiger(g,x,t,w){for(const s of[-1,1]){dot(g,x+s*w*.74,t+w*.02,w*.38,'#ff9b2e');g.lineWidth=w*.07;g.strokeStyle='#6e3410';g.stroke();dot(g,x+s*w*.74,t+w*.06,w*.2,'#fff3dc')}band(g,x,t,w,'#ff9b2e','#6e3410');for(const s of[-1,0,1])pa(g,`M${x+s*w*.3} ${t-w*.06}l${s*w*.04} ${w*.2}`,0,'#6e3410',w*.08)},
+  penguin(g,x,t,w){g.beginPath();g.ellipse(x,t+w*.42,w*1.1,w*.9,0,Math.PI,T);g.closePath();g.fillStyle='#23345f';g.fill();dot(g,x,t-w*.5,w*.24,'#fff');g.beginPath();g.ellipse(x,t+w*.42,w*1.1,w*.18,0,0,T);g.fillStyle=CORAL;g.fill();
+    for(const s of[-1,1]){dot(g,x+s*w*.3,t+w*.02,w*.15,'#fff');dot(g,x+s*w*.3,t+w*.05,w*.07,INK)}pa(g,`M${x-w*.13} ${t+w*.16}L${x+w*.13} ${t+w*.16}L${x} ${t+w*.34}Z`,'#ff9b2e')}};
+function band(g,x,t,w,c,d){g.beginPath();g.ellipse(x,t+w*.55,w*1.02,w*.6,0,Math.PI*1.05,Math.PI*1.95);g.lineWidth=w*.26;g.strokeStyle=d;g.stroke();g.lineWidth=w*.17;g.strokeStyle=c;g.stroke()}
+function prop(g,x,y,r){g.save();g.translate(x,y);g.rotate(sin(now*2)*.12);g.lineCap=g.lineJoin='round';
+  if(PROP==='sock')sock(g,0,0,r);else if(PROP==='apple'){pa(g,`M0 ${-r*.55}C${r*.9} ${-r*1.05} ${r*1.25} ${r*.2} ${r*.45} ${r*.8}C${r*.2} ${r}${-r*.2} ${r}${-r*.45} ${r*.8}C${-r*1.25} ${r*.2} ${-r*.9} ${-r*1.05} 0 ${-r*.55}Z`,'#e8463c','#9e2a22',r*.1);pa(g,`M0 ${-r*.55}l${r*.08} ${-r*.35}`,0,'#6b4226',r*.12);pa(g,`M${r*.1} ${-r*.75}q${r*.4} ${-r*.3} ${r*.6} 0q${-r*.3} ${r*.2} ${-r*.6} 0Z`,'#52b96b','#2d7a43',r*.06)}
+  else if(typeof ICON!=='undefined'&&ICON[PROP]){g.scale(r/45,r/45);ICON[PROP](g)}g.restore()}
+function wear(g){if(!B||seg_<0||id()==='setup')return;const f=B.face,h=B.hw;if(!f||!h)return;g.save();g.lineCap=g.lineJoin='round';(GEARS[GEAR]||GEARS.snake)(g,f.x,f.y-h*.8,h*.62);g.restore();
+  if(film||!SEG[seg_]||SEG[seg_].c!==3)return;const p=hand('R')||hand('L');if(p)prop(g,p.x,p.y-h*.3,h*.42)}
+
+/* ================= 录像和大电影 ================= */
+// 录下的片段只在这台设备的内存里。不点"保存电影"，关掉页面就没了。
+const tape={ok:0,mime:'',clips:{},movie:null,
+  init(){this.clips={};this.movie=null;try{this.mime=window.MediaRecorder&&cv.captureStream?['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'':'';this.ok=!!this.mime}catch(e){this.ok=0}},
+  mic(){const s=vid.srcObject;return s&&s.getAudioTracks?s.getAudioTracks()[0]||null:null},
+  start(){if(!this.ok)return null;try{const v=cv.captureStream(25).getVideoTracks()[0],a=this.mic(),ch=[],r=new MediaRecorder(new MediaStream(a?[v,a]:[v]),{mimeType:this.mime,videoBitsPerSecond:2.5e6}),o={r,v,t0:now,au:!!a};
+    o.done=new Promise(y=>{r.onstop=()=>y(new Blob(ch,{type:this.mime}))});r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};r.start();return o}catch(e){console.warn(e);this.ok=0;return null}},
+  async stop(o,k,ex={}){if(!o)return;const len=now-o.t0;try{o.r.stop()}catch(e){return}const b=await Promise.race([o.done,wait(3)]);try{o.v.stop()}catch(e){}if(!b||b.size<1500)return;
+    if(this.clips[k]&&this.clips[k].ok&&!ex.ok)return;const c=this.clips[k]={b,len,t0:o.t0,au:o.au,...ex};if(o.au&&ac)b.arrayBuffer().then(x=>ac.decodeAudioData(x)).then(ab=>{c.ab=ab}).catch(()=>{})}};
+let heard={a:0,b:0};
+const mv=(()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(v);return v})();
+let mvOn=0,ttl=null,mvSrc=null;
+async function shot_(c,a,b,au){mvOn=0;if(mvSrc){try{mvSrc.stop()}catch(e){}mvSrc=null}const v=mv;c.url=c.url||URL.createObjectURL(c.b);if(v.dataset.k!==c.url){v.src=c.url;v.dataset.k=c.url;await Promise.race([new Promise(y=>v.onloadedmetadata=y),wait(2)]);
+    if(!isFinite(v.duration)){v.currentTime=1e7;await Promise.race([new Promise(y=>v.ondurationchange=y),wait(1)])}}
+  const d=isFinite(v.duration)?v.duration:c.len;a=cl(a,0,max(0,d-.1));b=cl(b,a+.1,d);v.currentTime=a;await Promise.race([new Promise(y=>v.onseeked=y),wait(1)]);try{await Promise.race([v.play(),wait(1.5)])}catch(e){}mvOn=1;
+  if(au&&c.ab&&ac){const n=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=1.6;n.buffer=c.ab;n.connect(gn);gn.connect(bus);n.start(0,a+(c.ab.duration-d)*0);mvSrc=n;hush(b-a+.2)}
+  await sleep(b-a);try{v.pause()}catch(e){}if(mvSrc){try{mvSrc.stop()}catch(e){}mvSrc=null}}
+function subs(g){if(!ttl)return;const z=min(W*.055,H*.045,30),y=H-(wide?H*.07:H*.05)-z*1.3;g.save();g.font=`700 ${z}px Kid,"PingFang SC","Microsoft YaHei",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  const t=ttl.t,tw=min(W*.94,g.measureText(t).width+z*1.4);g.fillStyle='rgba(16,23,43,.78)';g.beginPath();g.roundRect(W/2-tw/2,y-z*.85,tw,z*1.7,z*.5);g.fill();
+  let s=t;if(ttl.w&&ttl.blank){const i=t.toLowerCase().lastIndexOf(ttl.w);if(i>=0)s=t.slice(0,i)+'＿'.repeat(3)+t.slice(i+ttl.w.length)}
+  const i=ttl.w&&!ttl.blank?s.toLowerCase().lastIndexOf(ttl.w):-1;if(i<0){g.fillStyle='#fff';g.fillText(s,W/2,y)}else{const a=s.slice(0,i),m=s.slice(i,i+ttl.w.length),c=s.slice(i+ttl.w.length),wa=g.measureText(a).width,wm=g.measureText(m).width,wc=g.measureText(c).width;let x=W/2-(wa+wm+wc)/2;g.textAlign='left';g.fillStyle='#fff';g.fillText(a,x,y);g.fillStyle=SUN;g.fillText(m,x+wa,y);g.fillStyle='#fff';g.fillText(c,x+wa+wm,y)}
+  if(ttl.who){g.font=`700 ${z*.75}px Kid,"PingFang SC","Microsoft YaHei",sans-serif`;g.textAlign='center';g.fillStyle=SUN;g.fillText('🎤 '+ttl.who,W/2,y-z*1.55)}g.restore()}
+// 大电影：用孩子刚才的真实画面和他自己的声音剪成一部一分钟左右的小片子
+async function movie(){const C=tape.clips;if(!tape.ok||!ST.some((_,i)=>C['a'+i]))return;const nm=$('name').value.trim(),title=document.title.split(' · ')[0];
+  film=1;coach=null;two=true;tick_=null;setScene('night');let card=1,out=null,dst=null;
+  V={back(){},front(g){g.fillStyle='#10172b';g.fillRect(0,0,W,H);if(mv.readyState>=2&&mv.videoWidth){const vw=mv.videoWidth,vh=mv.videoHeight,s=max(W/vw,H/vh);g.drawImage(mv,(W-vw*s)/2,(H-vh*s)/2,vw*s,vh*s)}
+      if(card){g.fillStyle='rgba(35,48,79,.86)';g.fillRect(0,0,W,H);const z=min(W*.11,H*.12);if(card===1){wordArt(g,title,W/2,H*.4,z);g.font=`700 ${z*.42}px Kid,"PingFang SC","Microsoft YaHei",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('主演：'+(nm||'你')+' & '+('Suki'),W/2,H*.4+z*1.15)}else{wordArt(g,'The end',W/2,H*.42,z*1.1)}}
+      if(film){g.fillStyle='#10172b';const b=H*(wide?.07:.05);g.fillRect(0,0,W,b);g.fillRect(0,H-b,W,b)}subs(g)}};
+  cap('','');await talk('z_movie');cap('','');
+  try{dst=ac.createMediaStreamDestination();bus.connect(dst);const ch=[];out=new MediaRecorder(new MediaStream([cv.captureStream(30).getVideoTracks()[0],dst.stream.getAudioTracks()[0]]),{mimeType:tape.mime,videoBitsPerSecond:3e6});out.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};out.done=new Promise(y=>out.onstop=()=>y(new Blob(ch,{type:tape.mime})));out.start()}catch(e){console.warn(e);out=null}
+  bed(1);if(dst&&bed.g){bed.g.connect(dst);bed.r.connect(dst)}await sleep(2.4);card=0;
+  for(let i=0;i<ST.length;i++){const d=ST[i],A_=C['a'+i],T_=C['t'+i];if(!A_&&!T_)continue;const said=T_&&T_.au&&T_.ab&&T_.b-T_.a>.15&&(T_.ok||T_.b-T_.a>.3);
+    ttl={t:d.t,w:d.w,blank:1};const nar=(async()=>{await sleep(.4);clip('c'+(i+1));await sleep((buf['c'+(i+1)]||{duration:1.8}).duration+.15)})();
+    if(A_)await shot_(A_,max(0,A_.len-4),A_.len,0);await nar;
+    if(said){ttl={t:d.t,w:d.w,who:nm||'你'};await shot_(T_,max(0,T_.a-T_.t0-.4),T_.b-T_.t0+.45,1)}else{ttl={t:d.t,w:d.w};await talk(d.w);cap('','')}await sleep(.35)}
+  mvOn=0;ttl=null;card=2;fxs.clap();party(W*.3,H*.3,50);party(W*.7,H*.3,50);await talk('theend');await sleep(1);bed(0);await sleep(.6);
+  if(out){try{out.stop();tape.movie=await Promise.race([out.done,wait(3)])}catch(e){}try{bus.disconnect(dst)}catch(e){}}film=0;card=0}
+
 /* ================= 课程表 ================= */
-const CH=[['学发音','约 3 分钟'],['学单词','约 4 分钟'],['玩游戏','约 2 分钟'],['演故事','约 4 分钟']];
-const SEG=[{id:'setup',c:0,f:setup},{id:'wake',c:0,f:wake},{id:'stretch',c:0,f:stretch},{id:'write',c:0,f:write},{id:'jump',c:0,f:jump},{id:'brk',c:0,f:()=>rest(1)},{id:'intro',c:1,f:intro},...LIST.map((w,i)=>({id:'word',c:1,f:word(w,i)})),{id:'brk',c:1,f:()=>rest(2)},{id:'river',c:2,f:river},{id:'find',c:2,f:find},...ST.map((_,i)=>({id:'act'+i,c:3,f:act(i)})),{id:'tell',c:3,f:tell}];
+const CH=[['学发音','约 3 分钟'],['学单词','约 4 分钟'],['玩游戏','约 2 分钟'],['演故事','约 5 分钟']];
+const SEG=[{id:'setup',c:0,f:setup},{id:'wake',c:0,f:wake},{id:'stretch',c:0,f:stretch},{id:'write',c:0,f:write},{id:'jump',c:0,f:jump},{id:'brk',c:0,f:()=>rest(1)},{id:'intro',c:1,f:intro},...LIST.map((w,i)=>({id:'word',c:1,f:word(w,i)})),{id:'brk',c:1,f:()=>rest(2)},{id:'river',c:2,f:river},{id:'find',c:2,f:find},...ST.map((_,i)=>({id:'act'+i,c:3,f:act(i)})),{id:'tell',c:3,f:tell},{id:'movie',c:3,f:movie}];
 let first=0,saved=0;try{saved=+localStorage.getItem('suki-s2')||0}catch(e){}
 const save=n=>{try{localStorage.setItem('suki-s2',n)}catch(e){}};
 async function intro(){setScene('hill');V={back(g){suki(g,side(),gy(),sz()*1.4,'sad',{dry:1})},front(){}};cap('','');await talk('z_words')}
@@ -462,7 +511,9 @@ function bar(){$('prog').innerHTML=CH.map((_,c)=>{const a=SEG.map((s,i)=>[s,i]).
 let lock=null;const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
 function begin(){stat={said:0,jump:0,jn:0,pick:0,stripes:0,word:{},t:now};for(const k in takes)delete takes[k];ear.total=0;shot='';fx.length=0;$('home').hidden=$('end').hidden=true;$('prog').hidden=$('bar').hidden=false;startAt=max(1,SEG.findIndex(s=>s.c===first));awake();play(0)}
 function halt(){run++;bed(0);pump();seg_=-1;paused=0;coach=moving=wantEar=tick_=exc=null;film=0;V={back(){},front(){}};if(cur){try{cur.stop()}catch(e){}cur=null}for(const i of['prog','bar','mic','cap','rest'])$(i).hidden=true;closeCamera();if(lock){lock.release().catch(()=>{});lock=null}}
-function finish(){if(!shot)shoot();const n=$('name').value.trim(),s=stat;halt();save(0);$('end').hidden=false;$('endh').textContent=(n?n+'，':'')+'今天学会了 S！';try{localStorage.setItem('abc-done-s','1')}catch(e){};$('photo').src=$('save').href=shot;$('d1').textContent=round(ear.total)+' 秒';$('d2').textContent=s.said+' 次';$('d3').textContent=s.jn?s.jump+' / '+s.jn:'没玩';
+function showMovie(){const b=tape.movie,v=$('mvout'),k=$('mvsave');v.hidden=k.hidden=!b;$('photo').hidden=!!b;if(!b)return;v.src=URL.createObjectURL(b);const ext=b.type.includes('mp4')?'mp4':'webm',f=new File([b],(document.title.split(' · ')[0]+' '+($('name').value.trim()||'')).trim().replace(/[^\w\u4e00-\u9fa5 -]/g,'')+'.'+ext,{type:b.type});
+  k.onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=v.src;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}}
+function finish(){if(!shot)shoot();const n=$('name').value.trim(),s=stat;halt();save(0);$('end').hidden=false;$('endh').textContent=(n?n+'，':'')+'今天学会了 S！';try{localStorage.setItem('abc-done-s','1')}catch(e){};$('photo').src=$('save').href=shot;showMovie();$('d1').textContent=round(ear.total)+' 秒';$('d2').textContent=s.said+' 次';$('d3').textContent=s.jn?s.jump+' / '+s.jn:'没玩';
   $('wl').innerHTML=LIST.map(w=>{const l=s.word[w];return`<li data-l="${l??-1}"><b>${S1(w)}</b><span>${l===2?'很清楚':l===1?'不错':l===0?'多练练':'没学'}</span></li>`}).join('')}
 
 const cursor=(g,p)=>{g.beginPath();g.arc(p.x,p.y,4*U,0,T);g.fillStyle='rgba(255,200,61,.6)';g.fill();g.lineWidth=U;g.strokeStyle=PAPER;g.stroke()};
@@ -478,8 +529,8 @@ function sockHud(g,dt){const c=SEG[seg_]?SEG[seg_].c:0;if(c<1||film||!stat)retur
 const flip=(g,c)=>{const{w,h,s,z}=cover();g.save();g.translate(W/2,H);g.scale(-s*z,s*z);g.drawImage(c,-w/2,-h/2-H/2/s);g.restore()};
 function skeleton(g,b){g.globalCompositeOperation='destination-out';g.lineCap=g.lineJoin='round';for(const[k,a]of[[1.3,.5],[1.05,1]]){g.globalAlpha=a;g.strokeStyle=g.fillStyle='#000';const l=(w,...p)=>{g.beginPath();p.forEach(q=>g.lineTo(q.x,q.y));g.lineWidth=b.S*w*k;g.stroke()};g.beginPath();g.ellipse(b.face.x,b.face.y-b.hw*.1,b.hw*.66*k,b.hw*.85*k,b.ha,0,T);g.fill();l(.3,b.face,b.mid);l(.5,b.sL,b.sR,b.hip,b.sL);l(.66,b.mid,b.hip);l(.32,b.sL,b.eLb,b.wL);l(.32,b.sR,b.eRb,b.wR);for(const s of[-1,1])l(.46,b.hip,{x:b.hip.x+s*b.S*.3,y:H*1.1})}g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 function draw(dt){const g=G;if(seg_<0){poster(g);return}
-  if(cam&&!cut){flip(g,F.c);const x=X.g;x.clearRect(0,0,W,H);x.globalAlpha=1;scene(x);V.back(x);excBack(x);if(B)skeleton(x,B);g.drawImage(X.c,0,0,W,H)}else{scene(g);V.back(g);excBack(g);if(cam)flip(g,P.c);else if(B)drawActor(g,B)}
-  if(film){g.fillStyle='#10172b';const b=H*(wide?.07:.05);g.fillRect(0,0,W,b);g.fillRect(0,H-b,W,b)}
+  if(cam&&!cut){flip(g,F.c);const x=X.g;x.clearRect(0,0,W,H);x.globalAlpha=1;scene(x);V.back(x);excBack(x);if(B)skeleton(x,B);g.drawImage(X.c,0,0,W,H)}else{scene(g);V.back(g);excBack(g);if(cam)flip(g,P.c);else if(B)drawActor(g,B)}wear(g);
+  if(film&&!V.front.toString().includes('subs(g)')){g.fillStyle='#10172b';const b=H*(wide?.07:.05);g.fillRect(0,0,W,b);g.fillRect(0,H-b,W,b)}
   V.front(g);if(mouthOn&&id()!=='wake'){const m=mouthAt();mouth(g,m.x,m.y,m.r,now<sssT)}sockHud(g,dt);drawCoach(g);earMeter(g);drawFx(g,dt);if(exc){exc.t+=dt;excFront(g);if(exc&&exc.t>1.7)exc=null}
   if(location.search.includes('debug')){g.font='700 16px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(dbgT+'  Q'+Q+' '+round(1/max(fdt,.001))+'fps pose '+round(slowP)+'ms',W/2,H*.5)}
   if(paused){g.fillStyle='rgba(35,48,79,.72)';g.fillRect(0,0,W,H);const S=min(H*.12,W*.19),q=build(actor(W/2,H*.9-S*4.4,S,{x:W/2-S*1.1,y:H*.9-S*4},{x:W/2+S*1.1,y:H*.9-S*4}),null);g.globalAlpha=.6;drawActor(g,q,PAPER,PAPER);g.globalAlpha=1;g.font='700 '+min(W*.07,44)+'px Kid,"PingFang SC","Microsoft YaHei",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText('快回到镜头里来！',W/2,H*.16)}}
@@ -513,7 +564,7 @@ addEventListener('keydown',e=>{if(seg_<0||e.target.tagName==='INPUT')return;if(e
 addEventListener('visibilitychange',()=>{if(!document.hidden&&cam){vid.play().catch(()=>{});ac&&ac.resume();awake()}});
 let prev=performance.now(),manual=false;let fdt=.016,bad=0;const loop=q=>{const raw=(q-prev)/1000,dt=min(.05,raw);prev=q;if(seg_>=0&&raw<.5&&!manual){fdt=lp(fdt,raw,.05);bad=fdt>.027?bad+raw:0;if(bad>2.5&&Q<2){Q++;bad=0;fdt=.016;size()}}if(!manual)tick(dt);requestAnimationFrame(loop)};
 document.fonts.load('40px Kid','Suki').catch(()=>{}).then(()=>{art();requestAnimationFrame(loop);pack();preload().catch(e=>console.warn('preload',e))});
-window.__l={freeze(){frozen=true;pose=null},get dbgT(){return dbgT},tick,ptr,ear,base,keys,get B(){return B},get seg(){return seg_},get coach(){return coach},get moving(){return moving},get want(){return wantEar},get prog(){return prog},get stat(){return stat},get dbg(){return dbg},get cut(){return cut},get now(){return now},set manual(v){manual=v},play,get buf(){return Object.keys(buf).length},get run(){return run},set force(v){force=v},takes,rec,ASR,get id(){return id()},get paused(){return paused},set lastPose(v){lastPose=v},get Q(){return Q},SEG,MOVES,SP};
+window.__l={freeze(){frozen=true;pose=null},get tape(){return tape},get mv(){return mv},get dbgT(){return dbgT},tick,ptr,ear,base,keys,get B(){return B},get seg(){return seg_},get coach(){return coach},get moving(){return moving},get want(){return wantEar},get prog(){return prog},get stat(){return stat},get dbg(){return dbg},get cut(){return cut},get now(){return now},set manual(v){manual=v},play,get buf(){return Object.keys(buf).length},get run(){return run},set force(v){force=v},takes,rec,ASR,get id(){return id()},get paused(){return paused},set lastPose(v){lastPose=v},get Q(){return Q},SEG,MOVES,SP};
 }
 </script>
 </body>
