@@ -10,6 +10,6 @@
 - 角色、图画和故事都是原创，全部用代码画；中文旁白来自阿里云百炼（MiniMax），英文来自 Kokoro
 - 需要 https 网址和摄像头、麦克风权限
 
-目录：`lesson-s/` `a/` `t/` `p/` 是各字母的课，`old/` 是最早的 S 小游戏，`hero/` 是变身特效。
+目录：`lesson-s/` `a/` `t/` `p/` `i/` `n/` `m/` `d/` `g/` `o/` 是各字母的课，`old/` 是最早的 S 小游戏，`hero/` 是变身特效。
 
 `model/` 内为 MediaPipe Pose 0.5.1675469404 的原始文件（Google，Apache License 2.0），其中 wasm 做了 gzip 压缩。
