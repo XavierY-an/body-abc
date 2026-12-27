@@ -75,13 +75,31 @@ async function grabFile(name){const gz=own&&name===WASM,url=HERE+name+(gz?'.gz':
   if(!raw)throw err;got[name]=size;progress();if(gz)raw=await new Response(raw.stream().pipeThrough(new DecompressionStream('gzip'))).blob();ready[name]=URL.createObjectURL(new Blob([raw],{type:name===WASM?'application/wasm':'application/octet-stream'}))}
 function progress(){const p=min(1,Object.values(got).reduce((a,b)=>a+b,0)/ALL);$('prep').textContent=p<1?'识别功能准备中 '+floor(p*100)+'%':'识别功能已就绪';}
 const PB=1;const modern=typeof DecompressionStream!=='undefined'||!own,preload=()=>loading||(loading=(modern?Promise.all(Object.keys(BIG).map(grabFile)):Promise.resolve()).catch(e=>{loading=null;$('prep').textContent='识别功能还没准备好，点上课会再试一次';throw e})),script=src=>new Promise((y,n)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=y;s.onerror=()=>n(Error('script'));document.head.append(s)}),SMALL=['pose.js','pose_web.binarypb','pose_solution_packed_assets_loader.js','pose_solution_simd_wasm_bin.js'],locate=f=>ready[f]||(SMALL.includes(f)?HERE:CDN)+f;
-async function openCamera(){if(!navigator.mediaDevices)throw step('https','no mediaDevices');const video={facingMode:'user',width:{ideal:640},height:{ideal:480}},audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};let st;
+async function openCamera(){if(!navigator.mediaDevices)throw step('https','no mediaDevices');const video={facingMode:'user',width:{ideal:640},height:{ideal:480}},audio={echoCancellation:false,noiseSuppression:false,autoGainControl:true};let st;
   try{st=await navigator.mediaDevices.getUserMedia({video,audio})}catch(e){try{st=await navigator.mediaDevices.getUserMedia({video})}catch(e){throw step(e.name==='NotAllowedError'?'denied':e.name==='NotFoundError'?'nocam':'camera',e)}}
-  vid.srcObject=st;try{await vid.play()}catch(e){}try{if(st.getAudioTracks().length){const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);mic={an,b:new Float32Array(1024)}}}catch(e){}
+  vid.srcObject=st;try{await vid.play()}catch(e){}try{if(st.getAudioTracks().length){const an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(st).connect(an);mic={an,b:new Float32Array(2048)}}}catch(e){}
   for(let i=0;i<60&&vid.readyState<2;i++){await wait(.1);if(i%20===19)vid.play().catch(()=>{})}if(vid.readyState<2)throw step('camera','video readyState '+vid.readyState);
   if(!pose){try{await preload();if(!window.Pose)await script(locate('pose.js'))}catch(e){throw step('model',e)}$('go').textContent='正在唤醒识别…';try{const p=new Pose({locateFile:locate});p.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:useCut,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5});p.onResults(onPose);await Promise.race([p.send({image:vid}),wait(60).then(()=>{throw Error('timeout 60s')})]);pose=p}catch(e){throw step('wake',e)}}cam=true;watch()}
 
-function readMic(dt){if(!mic)return;mic.an.getFloatTimeDomainData(mic.b);let s=0;for(const v of mic.b)s+=v*v;const r=Math.sqrt(s/mic.b.length);vol=now<talkT+.15?0:r;if(now>=talkT+.15)noise=lp(noise,min(r,noise*1.6+.0004),dt*(r<noise?3:.25))}
+/* 听“h”：h 是一口气流，没有嗓音。逐帧看三件事：够不够响、有没有嗓音（周期）、声音偏不偏尖（s、f 偏尖） */
+const mkBreath=sr=>{const N=2048,st=Math.max(1,Math.round(sr/16000)),R=sr/st;let nz=.002,first=.4,br=0,vo=0,hs=0,gap=0,since=9,lead=0;const re=new Float64Array(1024),im=new Float64Array(1024);
+ const fft=()=>{const n=1024;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}for(let L=2;L<=n;L<<=1)for(let i=0,a=-2*Math.PI/L;i<n;i+=L)for(let k=0;k<L/2;k++){const c=Math.cos(a*k),s=Math.sin(a*k),p=i+k,q=p+L/2,x=re[q]*c-im[q]*s,y=re[q]*s+im[q]*c;re[q]=re[p]-x;im[q]=im[p]-y;re[p]+=x;im[p]+=y}};
+ return{reset(){br=vo=hs=gap=lead=0;since=9},get noise(){return nz},
+ // x：最近 2048 个采样；mute：旁白正在说话
+ step(x,dt,mute){const n=Math.floor(x.length/st),y=new Float32Array(n);let m=0;for(let i=0;i<n;i++){let s=0;for(let j=0;j<st;j++)s+=x[i*st+j];y[i]=s/st;m+=y[i]}m/=n;let e=0,d=0,p=0;for(let i=0;i<n;i++){y[i]-=m;const h=y[i]-.9*p;p=y[i];e+=y[i]*y[i];d+=h*h}const r=Math.sqrt(e/n);
+  if(mute){this.reset();return{kind:'',ok:0,r}}
+  if(first>0){first-=dt;nz=nz===.002?r:Math.min(nz*1.02,Math.max(r,nz*.8))}else nz+=(r-nz)*Math.min(1,dt*(r<nz?4:r<nz*1.5?.6:.04));nz=Math.min(.03,Math.max(.0004,nz));
+  let kind='';if(r>Math.max(.0009,nz*1.65)){
+   // 周期：嗓音每 2~12 毫秒重复一次，气流不会
+   let best=0;const lo=Math.floor(R/480),hi=Math.min(Math.floor(R/85),n>>1);for(let L=lo;L<=hi;L++){let a=0,b=1e-12,c=1e-12;for(let i=0;i<n-hi;i+=2){a+=y[i]*y[i+L];b+=y[i]*y[i];c+=y[i+L]*y[i+L]}const q=a/Math.sqrt(b*c);if(q>best&&L>lo+1)best=q}
+   im.fill(0);for(let i=0;i<1024;i++)re[i]=i<n?y[i]*(.5-.5*Math.cos(2*Math.PI*i/Math.min(n,1024))):0;fft();let low=1e-12,mid=1e-12,high=1e-12,wc=0;for(let k=2;k<512;k++){const f=k*R/1024,v=re[k]*re[k]+im[k]*im[k];if(f<250)low+=v;else if(f<3800)mid+=v;else high+=v}
+   const wind=low>6*(mid+high);kind=best>.62&&!(wind&&best<.8)?'voice':high>1.6*(mid+low*.2)?'hiss':'breath';this.dbg=[best,high/mid,low/mid]}
+  if(kind==='breath'){br+=dt;gap=0;since=0;hs=Math.max(0,hs-dt)}else if(kind==='voice'){if(since<.12&&br>.045)lead=1;vo+=dt;gap=0;since+=dt}else if(kind==='hiss'){hs+=dt;gap=0;br=Math.max(0,br-dt*2);since+=dt}else{gap+=dt;since+=dt;if(gap>.3){br=vo=hs=lead=0}}
+  // 过关：宽松。听到气流（h）、“哈”“呵”都算，声音小也算；一点点就够
+  const tot=br+vo+hs*.6,ok=br>=.07||vo>=.12||tot>=.13?1:0;return{kind,ok,r,br,vo,hs,k:Math.min(1,tot/.13)}}}};
+if(typeof module!=='undefined')module.exports=mkBreath;
+
+let BR=null,HB={ok:0,k:0,kind:''};function readMic(dt){if(!mic)return;mic.an.getFloatTimeDomainData(mic.b);BR=BR||mkBreath(ac.sampleRate);HB=BR.step(mic.b,dt,now<talkT+.12);vol=HB.r}
 /* ---- 把孩子的动作翻译成猴子的动作 ---- */
 const nz=a=>{while(a>Math.PI)a-=T;while(a<-Math.PI)a+=T;return a};let Qn={al:-.85,ar:-.85,el:.15,er:.15,lean:0,head:0,sq:0,ll:0,lr:0,dx:0,dy:0,front:0},hist=[],walk=0,near=0,ptr={x:0,y:0,on:false};
 function armA(s,e,w,side){const f=(a,b)=>side<0?atan2(-(b.y-a.y),-(b.x-a.x)):atan2(-(b.y-a.y),b.x-a.x);let u=f(s,e);if(u<-2.4)u+=T;const has=w.v>.35,k=has?nz(f(e,w)-u):.15;return[cl(u,-1.25,1.3),cl(k,-.6,2.35)]}
@@ -122,7 +140,7 @@ let homeT=0;function TEAMhome(){RIG.clear();const L=wide?[[-.36,.6,.95],[.36,.6,
 const mouth=()=>cam&&B?{x:B.face.x,y:B.face.y+B.hw*.38}:{x:W/2+Qn.dx*W*.7,y:wide?H*.58:H*.68};
 /* ---- 流程 ---- */
 let run=0,waits=[],meter=0,blowing=0,paused=false;const until=(f,lim=1e9)=>{const me=run,t0=now;return new Promise(y=>waits.push(()=>{if(me!==run)return true;if(f()||now-t0>lim){y(f());return true}}))};
-async function blow(n){meter=0;blowing=1;const t0=now;let hold=0,puffT=0,last=now,cue=now;await until(()=>{const d=now-last;last=now;const ok=near<1.05;hold=ok?hold+d:max(0,hold-d);const loud=vol>max(.012,noise*2.6);if(loud&&(ok||now-t0>7))puffT+=d;meter=cl(max(puffT/.35,ptr.tap?1:0,hold/2.6,(now-t0-16)/1));if(now-cue>6){cue=now;snd('snd_h',{v:.9})}return meter>=1},40);ptr.tap=0;blowing=0;const m=mouth();hairs(m.x,m.y,26+n*16);snd('snd_h',{v:.5,r:1.2});await until(()=>false,.25);spawn(n)}
+async function blow(n){meter=0;blowing=1;if(BR)BR.reset();const t0=now;let hold=0,last=now,cue=now;await until(()=>{const d=now-last;last=now;if(near<1.05)hold+=d;const heard=now>=talkT+.12&&HB.ok;meter=max(lp(meter,cl(max(HB.k,hold/1.6)),.25),meter-.02);if(now-cue>4){cue=now;talkT=now+(snd('snd_h',{v:.9})||.6)}return heard||ptr.tap||hold>=1.6||now-t0>10},40);meter=1;ptr.tap=0;blowing=0;const m=mouth();hairs(m.x,m.y,26+n*16);snd('snd_h',{v:.5,r:1.2});await until(()=>false,.25);spawn(n)}
 async function play(){const me=++run;waits=[];for(const m of TEAM){m.at=1e9;m.pf=0}level=0;base.y=0;await until(()=>!cam||B,20);
  await say('in','拔一根毫毛，放到嘴边，吹一口气 <b>h h h</b>');await blow(1);await until(()=>false,2);await say('more','再吹一口 <b>h h h</b>');await blow(2);await until(()=>false,2.2);await say('last','最后一口，用力吹 <b>h h h</b>');await blow(3);await until(()=>false,2.4);
  await say('go',cam?'你动一动，他们全都跟着你动！':'手指上下左右移动，他们全都跟着动！');$('cap').innerHTML='举手、歪头、左右走，试试看！';await until(()=>false,12);
